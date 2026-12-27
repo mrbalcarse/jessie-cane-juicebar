@@ -12,7 +12,7 @@ session_set_cookie_params([
 session_start();
 
 // Allow admin view parameter (for iframe embedding in admin dashboard)
-$isAdminView = isset($_GET['adminView']) && $_GET['adminView'] == '1';
+$isAdminView = !empty($_SESSION['admin_logged_in']) && isset($_GET['adminView']) && $_GET['adminView'] == '1';
 
 // Check if cashier is logged in (unless it's an admin view)
 if (!$isAdminView) {

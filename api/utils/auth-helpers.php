@@ -172,5 +172,3 @@ function requireAuth($requiredRole = null) {
 function generateToken($userId, $role) {
     return base64_encode(json_encode(['user_id' => $userId, 'role' => $role]));
 }
-?>
-

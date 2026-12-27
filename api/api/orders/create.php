@@ -110,5 +110,3 @@ try {
     $db->rollBack();
     sendError('Failed to create order: ' . $e->getMessage());
 }
-?>
-

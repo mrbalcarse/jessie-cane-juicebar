@@ -32,3 +32,4 @@ init.txt
 *.local.txt
 *.env
 /dist/
+!docker/php/demo.ini

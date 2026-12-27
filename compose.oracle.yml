@@ -1,0 +1,21 @@
+# Add HTTPS in front of the loopback-only PHP service on Linux.
+services:
+  app:
+    restart: unless-stopped
+    environment:
+      PUBLIC_HOST: ${PUBLIC_HOST:?Set the public Vercel hostname}
+      DEMO_CODE: ${DEMO_CODE:?Set a private demo code}
+    volumes:
+      - ./docker/php/demo.php:/opt/demo.php:ro
+      - ./docker/php/demo.ini:/usr/local/etc/php/conf.d/demo.ini:ro
+  db:
+    restart: unless-stopped
+  https:
+    image: caddy:2
+    restart: unless-stopped
+    network_mode: host
+    command: ["caddy","reverse-proxy","--from","${PHP_HOST:?Set the PHP hostname}","--to","127.0.0.1:8082"]
+    volumes:
+      - certificates:/data
+volumes:
+  certificates:
