@@ -1,0 +1,9 @@
+{
+  "framework": null,
+  "buildCommand": "node tools/build-vercel.mjs",
+  "outputDirectory": "dist",
+  "redirects": [
+    { "source": "/index.php", "destination": "/", "permanent": false },
+    { "source": "/public/index.php", "destination": "/", "permanent": false }
+  ]
+}

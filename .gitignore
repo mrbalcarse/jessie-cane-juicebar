@@ -31,3 +31,4 @@ init.txt
 *.local.ps1
 *.local.txt
 *.env
+/dist/
