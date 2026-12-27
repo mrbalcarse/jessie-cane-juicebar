@@ -1,0 +1,38 @@
+import {mkdirSync,cpSync,readFileSync,writeFileSync,readdirSync,mkdtempSync} from 'node:fs';
+import {relative,dirname,join} from 'node:path';
+import {tmpdir} from 'node:os';
+const root=mkdtempSync(join(tmpdir(),'jc-shared-'));
+const web=join(root,'public_html');
+mkdirSync(web);
+for(const f of ['public','api','assets','db.php','db-credentials.php','get_location.php','track_order.php','update_location.php','rider_delivery.php','api-config.js']){
+ cpSync(f,join(web,f),{recursive:true,filter:path=>!path.endsWith('.htaccess')});
+}
+const read=f=>readFileSync(f,'utf8');
+const write=writeFileSync;
+write(join(web,'index.php'),"<?php header('Location: /public/index.php'); exit;");
+write(join(web,'db-local.php'),"<?php return require dirname(__DIR__) . '/private.php';");
+for(const f of readdirSync(web,{recursive:true}).filter(f=>f.endsWith('.php'))){
+ const path=join(web,f);
+ const gate=relative(dirname(path),join(root,'gate.php')).replaceAll('\\','/');
+ let code=read(path);
+ if(f.replaceAll('\\','/')==='api/api/products/create.php'){
+  code=code.replace('(name, description, image,','(product_name, image_url, name, description, image,').replace('(:name, :description,', '(:canonical, :picture, :name, :description,').replace("if ($stmt->execute())", "$stmt->bindParam(':canonical', $name);\n$stmt->bindParam(':picture', $image);\nif ($stmt->execute())");
+ }
+ if(f.replaceAll('\\','/')==='api/api/products/update.php'){
+  code=code.replace('name = :name','product_name = :canonical, name = :name').replace("$params[':name'] =", "$params[':canonical'] = $params[':name'] =").replace('image = :image','image_url = :picture, image = :image').replace("$params[':image'] =", "$params[':picture'] = $params[':image'] =");
+ }
+ write(path,"<?php require_once __DIR__ . '/"+gate+"'; ?>"+code);
+}
+const guard=read('docker/php/demo.php').replace("$_SERVER['HTTP_HOST'] = getenv('PUBLIC_HOST');","ini_set('display_errors','0');").replace("getenv('DEMO_CODE')","(require __DIR__ . '/private.php')['demo_code']");
+write(join(root,'gate.php'),guard);
+write(join(root,'private.php'),`<?php
+return [
+ 'host'=>'REPLACE_MYSQL_HOST', 'port'=>3306,
+ 'name'=>'REPLACE_DATABASE', 'user'=>'REPLACE_DB_USER',
+ 'password'=>'REPLACE_DB_PASSWORD',
+ 'demo_code'=>''
+];
+`);
+const schema=read('database/schema.sql').replace(/^(CREATE DATABASE|USE |DROP TABLE|-- Full DDL).*$/gm,'').replace(/DELIMITER \$\$[\s\S]*?DELIMITER ;/,'');
+write(join(root,'import.sql'),schema);
+console.log(root);

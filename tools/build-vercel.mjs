@@ -6,6 +6,7 @@ mkdirSync('dist/assets/images', {recursive:true});
 mkdirSync('dist/assets/css', {recursive:true});
 const copy = name => copyFileSync('assets/images/'+name, 'dist/assets/images/'+name);
 copy('logo_green.png');
+copy('event_stall1.jpg');
 const cards = [];
 for (const line of read('database/schema.sql').split('\n')) {
   const row = line.match(/^\(\d+, '([^']+)', .*?, (\d+)\.00, (\d+)\.00, '([a-z-]+\.png)', '[a-z-]+\.png', 1, NOW\(\)\)/);
@@ -14,7 +15,7 @@ for (const line of read('database/schema.sql').split('\n')) {
   copy(image);
   cards.push(`<article><img src="/assets/images/${image}" alt="" loading="lazy">
     <h3>${name.replaceAll('&','&amp;').replaceAll('<','&lt;')}</h3>
-    Regular ₱${regular} · Tall ₱${tall}</article>`);
+    <div class="prices"><span>Regular <strong>₱${regular}</strong></span><span>Tall <strong>₱${tall}</strong></span></div></article>`);
 }
 if (cards.length !== 12) throw Error('Check menu export against database/schema.sql');
 const hero = read('public/index.php').split('<section id="portals">')[0]
@@ -32,19 +33,41 @@ const html = hero + `
 <section id="menu"><h2>Our menu</h2>
 <p>Order in person at SM Fairview or SM San Jose del Monte.</p>
 <div class="menu-grid">${cards.join('\n')}</div></section>
-<section id="events"><h2>Planning an event?</h2>
+<section id="events"><img src="/assets/images/event_stall1.jpg" loading="lazy" alt="Jessie Cane juice stall at an event"><div><div class="eyebrow">Events</div><h2>Planning an event?</h2>
 <p>Send us your event date, location and guest count to ask about a Jessie Cane juice stall.</p>
-<a class="primary" href="mailto:events@jessiecane.com?subject=Event%20inquiry">events@jessiecane.com</a></section>
+<a class="primary" href="mailto:events@jessiecane.com?subject=Event%20inquiry">events@jessiecane.com</a></div></section>
 </main><footer>© ${new Date().getFullYear()} Jessie Cane Juicebar <a href="#">Back to top ↑</a></footer>
 </body></html>`;
 if (/<\?|\.php/.test(html)) throw Error('Unexpected PHP in public export');
 writeFileSync('dist/index.html',html);
 writeFileSync('dist/assets/css/home.css',read('assets/css/home.css').replaceAll('#portals','#menu')+`
-#menu p,#events p{max-width:100%}
-.menu-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,255px),1fr));gap:20px}
-article{text-align:center;background:white;border:1px solid #dae4d4;padding:20px 8px 26px;border-radius:20px}
-article img{width:100%;height:210px;object-fit:contain}
-article h3{margin:4px 0;font-size:20px}
-#events{text-align:center;padding:56px 5%;background:#eef6d6}
-@media(max-width:850px){nav{justify-content:center;gap:28px}}
+
+#menu{padding-block:clamp(38px,5vw,86px)}
+#menu h2{margin-bottom:10px}
+#menu p{margin:0 0 28px;max-width:none}
+.menu-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px}
+article{display:flex;flex-direction:column;text-align:center;background:white;border:1px solid #dae4d4;padding:10px;border-radius:24px}
+article img{width:100%;aspect-ratio:1.22;object-fit:contain;background:#f2f7dd;border-radius:13px}
+article:nth-child(4n+2) img{background:#ffefcf}
+article:nth-child(4n+3) img{background:#fce9e0}
+article:nth-child(4n) img{background:#e4f4e9}
+article h3{line-height:1.2;margin:18px 0;font-size:clamp(18px,1.55vw,24px)}
+.prices{display:flex;justify-content:space-evenly;margin:auto 0 9px;color:#466350;font-size:14px}
+.prices span{flex:1}
+.prices span+span{border-left:1px solid #dae4d4}
+.prices strong{display:block;color:#124632;font-size:18px}
+#events{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:5vw;padding:5% max(6%,(100% - 1320px)/2);background:#eef6d6}
+#events img{width:100%;aspect-ratio:1.5;object-fit:cover;border-radius:24px}
+#events h2{margin:14px 0}
+@media(max-width:970px){.menu-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:850px){nav{justify-content:center;gap:28px}#events{grid-template-columns:1fr;text-align:center;padding-block:36px}}
+@media(max-width:700px){
+.menu-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#menu{padding-inline:4%}
+article{padding:6px;border-radius:18px}
+article img{aspect-ratio:1;border-radius:11px}
+article h3{font-size:16px;margin:12px 0}
+.prices{font-size:12px}.prices strong{font-size:16px}
+footer{flex-direction:column}
+}
 `);
