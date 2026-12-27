@@ -1,0 +1,10 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "redirects": [
+    { "source": "/", "destination": "/public/index.php", "permanent": false }
+  ],
+  "rewrites": [
+    { "source": "/:path*", "destination": "https://juice.example.com/:path*" }
+  ]
+}
+

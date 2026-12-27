@@ -1,0 +1,81 @@
+/* Common layout and interaction rules for customer and staff views. */
+:root{--cane:#134c36;--paper:#fffcf3;--edge:#dae4d8}
+body{margin:0;background-color:var(--paper)}
+body>header{background:var(--cane)}
+body>header{box-sizing:border-box;width:100%;display:flex;align-items:center;justify-content:space-between;padding:12px 5%;height:auto}
+body>header .right-header{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+body>header .nav-btn{padding:10px 14px;line-height:1.4;border-radius:24px}
+body>header .nav-btn.active{background:#ffdc68;color:#173e2b}
+body :focus-visible{outline:3px solid #2780cc;outline-offset:3px}
+body :is(.login-container,.inquiry-container,.thank-you-container,.profile-card,.event-container,.product,.cart,.app .card){
+ box-sizing:border-box;border:1px solid var(--edge);background:white;border-radius:20px;box-shadow:0 6px 18px #1734110a}
+body :is(.admin-branding,.cashier-branding,.login-container .btn-main,.product .add-btn){background:var(--cane);color:white;border-radius:14px}
+body .login-container .forgot-password{color:var(--cane)}
+body .login-container{margin:clamp(30px,8vh,94px) auto;max-width:min(440px,92%);padding:clamp(18px,3vw,36px)}
+body :is(.auth-form,.inquiry-form) :is(input:not([type=checkbox]),select,textarea){box-sizing:border-box;max-width:100%;min-height:44px;border:1px solid #80968a;background:white;font-size:16px}
+body .banner{position:relative;background:#124632;height:clamp(355px,36vw,500px);overflow:hidden}
+body .banner>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.16}
+body .banner .text_overlay{position:absolute;inset:0;margin:auto;transform:none;width:94%;height:100%;display:grid;place-items:center}
+body .banner .text_overlay .alt-item{position:static;grid-area:1/1;width:100%;max-width:750px;transform:none}
+body .banner .text_overlay :is(h1,p){text-shadow:none;color:var(--paper)}
+body .banner .text_overlay h1{font: bold clamp(32px,5vw,64px)/1.06 Georgia;letter-spacing:-.04em}
+body .banner .text_overlay p{font-size:clamp(16px,2vw,21px);line-height:1.45}
+body .announcements-section{box-sizing:border-box;max-width:100%}
+body .main-content:has(#products){display:grid;grid-template-columns:minmax(0,1fr) clamp(300px,28vw,395px);gap:22px;padding:28px 3%;max-width:1600px;margin:auto}
+body .main-content .container:has(#products){width:100%;padding:0;margin:0}
+body #products{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,225px),1fr));gap:18px;padding:0}
+body #products .product{width:100%;min-width:0;max-width:none;padding:18px}
+body #products .product p{min-height:0;line-height:1.5}
+body #products .product h3{min-height:0}
+body #products .product .add-btn{min-height:44px;padding-inline:26px}
+body #menu-start{font:bold clamp(34px,4vw,58px)/1.1 Georgia;color:var(--cane);margin:0 0 18px}
+body #order-cart{position:sticky;top:16px;width:100%;min-width:0;margin:0;height:auto;min-height:320px;max-height:calc(100dvh - 32px);overflow:auto;align-self:start}
+.cart-jump,.cart-return{display:none}
+body :is(.modal,.modal-content,.cart,.sidebar,[role=dialog]){overscroll-behavior:contain}
+body .app .main{min-width:0}
+body .app .card{min-width:0;overflow-x:auto}
+@media(max-width:900px){
+ body .main-content:has(#products){display:block;padding:20px 4%}
+ body #order-cart{position:relative;top:auto;margin-top:22px;scroll-margin:18px}
+ .cart-jump,.cart-return{display:inline-block;color:var(--cane);font-weight:600;padding:12px}
+ .cart-jump{position:sticky;top:6px;z-index:5;display:block;width:fit-content;margin:0 auto 12px;background:var(--cane);color:white;border-radius:99px;padding:10px 22px;text-decoration:none}
+ body>header{flex-direction:column;gap:6px;position:relative;padding:10px 3%}
+ body>header .right-header{width:100%;min-width:0;justify-content:center;gap:2px;white-space:normal}
+ body>header .right-header .nav-btn{margin:0;font-size:14px;padding:10px 9px;min-width:0}
+ body>header .left-header img{height:50px;object-fit:contain}
+ body .app .topbar{height:auto;flex-wrap:wrap;gap:10px}
+ body .app .grid>*{min-width:0}
+}
+@media(max-width:640px){
+ body>header .right-header:has(:nth-child(5)){display:grid;grid-template-columns:repeat(3,1fr);text-align:center}
+ body .inquiry-container,body .thank-you-container{width:92%;margin:22px auto;padding:18px}
+ body .inquiry-form .field-row,body .profile-card,body .action-buttons{display:flex;flex-direction:column;gap:12px}
+ body .inquiry-form .field-row>*,body .profile-card>*{width:100%;min-width:0;box-sizing:border-box}
+ body .announcements-grid{grid-template-columns:minmax(0,1fr)}
+ body .app .sidebar{max-height:100dvh;overflow:auto}
+ body .app .grid{grid-template-columns:minmax(0,1fr)}
+ body .app .grid>*{grid-column:1/-1}
+ body .modal-content{box-sizing:border-box;max-width:95vw;max-height:90dvh;overflow:auto}
+}
+@media(hover:hover){body #products .product .add-btn:hover,body .login-container .btn-main:hover{background:#236b48}}
+body .menu-branch-bar{margin:8px auto 26px}
+body:has(.login-container)>header,body .login-container .btn-main{background:var(--cane)!important}
+body>header .right-header .nav-btn.active{color:#153d2d!important}
+body .login-container .forgot-password a{color:var(--cane)!important}
+@media(max-width:640px){
+ body .inquiry-form .fullwidth[style]{grid-template-columns:minmax(0,1fr)!important}
+ body .inquiry-form .field-row{gap:4px}
+}
+
+body .app .sidebar{background:#fff;box-sizing:border-box;border-right:1px solid var(--edge)}
+body .app .sidebar .nav a:not(.active){color:var(--cane)}
+body .app .sidebar .nav a.active{background:var(--cane);color:white}
+@media(max-width:780px){
+ body .app{display:block}
+ body .app .sidebar{display:block;position:relative;inset:auto;width:100%;height:auto;max-width:100%;padding:12px;border-bottom:1px solid var(--edge)}
+ body .app .sidebar .nav{display:flex;flex-direction:row;gap:6px;overflow-x:auto;max-width:100%;padding-block:8px}
+ body .app .sidebar .nav a{flex:none;white-space:nowrap;min-height:44px;box-sizing:border-box;display:flex;align-items:center}
+ body .app .sidebar .nav a span{display:inline}
+ body .app .sidebar .bottom{position:static;margin:0;padding:4px}
+ body .app .main{margin:0;box-sizing:border-box;width:100%;padding:14px}
+}
