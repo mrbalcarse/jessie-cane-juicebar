@@ -1353,6 +1353,12 @@ function updateModalPrice() {
             totalDisplay.textContent = `₱${finalTotal.toFixed(2)}`;
         }
         
+        const jump = document.querySelector('.cart-jump');
+        if (jump) {
+            const count = cart.reduce((n, item) => n + Number(item.qty), 0);
+            jump.textContent = count ? 'View cart (' + count + ') · ₱' + finalTotal.toFixed(2) + ' ↓' : 'View cart ↓';
+        }
+
         // Store discount info in cart
         window.currentDiscount = { discountAmount, discounts, finalTotal };
         
@@ -1521,6 +1527,13 @@ function updateModalPrice() {
     });
 
     // Helper function to show order confirmation popup
+    function showPaymentPending(orderId) {
+        showPopup('warning', {
+            title: 'Payment pending',
+            message: 'Order ' + orderId + ' was saved, but the payment link is unavailable. Please give this order number to the cashier before placing another order.'
+        });
+    }
+
     function showOrderConfirmationPopup(total, itemCount) {
         // Prefer logged-in user info when available
         const currentUser = JSON.parse(sessionStorage.getItem('currentUser') || '{}');
@@ -1631,19 +1644,19 @@ function updateModalPrice() {
                                                     return; // Exit early, QR modal is shown
                                                 } else {
                                                     console.error('[drinks.js] No checkout URL in payment response:', paymentResult);
-                                                    alert('Order created but payment link failed. Please contact support.');
+                                                    showPaymentPending(apiResult.data.order_id);
                                                 }
                                             } else {
                                                 console.error('[drinks.js] Failed to create payment link:', paymentResult);
-                                                alert('Order created but payment link failed. Please contact support.');
+                                                showPaymentPending(apiResult.data.order_id);
                                             }
                                         } else {
                                             console.warn('[drinks.js] PaymentsAPI.createPayMongo not available');
-                                            alert('Order created but payment processing is unavailable. Please contact support.');
+                                            showPaymentPending(apiResult.data.order_id);
                                         }
                                     } catch (paymentErr) {
                                         console.error('[drinks.js] Payment creation error:', paymentErr);
-                                        alert('Order created but payment link failed. Please contact support with order #' + apiResult.data.order_id);
+                                        showPaymentPending(apiResult.data.order_id);
                                     }
                                 }
                             } else {
@@ -2114,6 +2127,9 @@ function showPopup(type, options) {
 
     const inner = document.createElement('div');
     inner.className = `popup popup-${type}`;
+    inner.setAttribute('role', 'dialog');
+    inner.setAttribute('aria-modal', 'true');
+    inner.setAttribute('aria-label', options.title || 'Order details');
 
     // Header section
     const header = document.createElement('div');
@@ -2187,6 +2203,11 @@ function showPopup(type, options) {
     inner.appendChild(body);
     popup.appendChild(inner);
     document.body.appendChild(popup);
+    const firstControl = popup.querySelector('input, select, button');
+    firstControl?.focus({preventScroll: true});
+    popup.addEventListener('keydown', event => {
+        if (event.key === 'Escape') hidePopup();
+    });
 
     // Add click handler for backdrop to close when clicking outside the popup
     popup.addEventListener('click', function(e) {

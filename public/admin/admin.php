@@ -650,6 +650,7 @@ if (!isset($_SESSION['admin_logged_in']) || $_SESSION['admin_logged_in'] !== tru
     }
   </style>
   <link rel="stylesheet" href="../../assets/css/responsive.css">
+  <script defer src="../../assets/js/staff-navigation.js"></script>
 </head>
 <body>
   <div class="app">

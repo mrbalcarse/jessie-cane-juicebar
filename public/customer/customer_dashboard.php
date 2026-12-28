@@ -256,8 +256,8 @@
 
   <!-- Auth Modals -->
   <div id="auth-modal" class="auth-modal" style="display:none;">
-    <div class="auth-modal-content">
-      <button class="auth-modal-close" id="close-auth-modal">&times;</button>
+    <div class="auth-modal-content" role="dialog" aria-modal="true" aria-label="Customer account">
+      <button class="auth-modal-close" id="close-auth-modal" aria-label="Close account dialog">&times;</button>
       <div id="auth-modal-body"></div>
     </div>
   </div>
@@ -441,7 +441,18 @@
         }
       };
 
+      const pageUrl = new URL(location.href);
+      if (pageUrl.searchParams.get('login') === '1') {
+        pageUrl.searchParams.delete('login');
+        history.replaceState(null, '', pageUrl);
+        if (sessionStorage.getItem('isLoggedIn') !== 'true') window.showAuthModal('login');
+      }
+      authModal.addEventListener('keydown', event => {
+        if (event.key === 'Escape') closeAuthModal();
+      });
+
       function initializeAuthInModal() {
+        authModalBody.querySelector('input')?.focus({preventScroll: true});
         // Wire password toggles
         document.querySelectorAll('.password-toggle').forEach(btn => {
           btn.addEventListener('click', function(e) {

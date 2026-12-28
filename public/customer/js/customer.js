@@ -56,6 +56,7 @@ function showToast(type, title, message) {
 
 // Render featured drinks WITH FADE TRANSITION
 function renderFeaturedDrinks() {
+    if (!document.getElementById('featured-drinks')) return;
     const allMenuItems = getMenuItems();
     console.log("🎯 Rendering featured drinks from:", allMenuItems);
     
@@ -207,6 +208,9 @@ document.addEventListener("DOMContentLoaded", () => {
         window.location.href = "customer_dashboard.php";
         return;
     }
+
+    // Profile uses header.js for logout and has no featured-drink carousel.
+    if (!document.getElementById('featured-drinks')) return;
 
     // Debug: Check what's in localStorage
     console.log("=== CUSTOMER DASHBOARD DEBUG INFO ===");

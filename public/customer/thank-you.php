@@ -101,11 +101,11 @@
 
   <div class="thank-you-container">
     <div class="thank-you-icon">
-      <i class="fas fa-check-circle"></i>
+      <i class="fas fa-clock" aria-hidden="true"></i>
     </div>
-    <h1 class="thank-you-title">Thank You for Your Order!</h1>
-    <p class="thank-you-message">
-      Your payment has been successfully processed. We've received your order and will prepare it shortly.
+    <h1 class="thank-you-title">Payment status</h1>
+    <p class="thank-you-message" role="status">
+      Open your order history to check your payment status.
     </p>
     
     <?php
@@ -116,7 +116,7 @@
       <h3>Order Number</h3>
       <div class="order-number"><?php echo htmlspecialchars($orderId); ?></div>
       <p style="margin-top: 15px; color: #666; font-size: 14px;">
-        You will receive an email confirmation shortly. You can track your order status in your profile.
+        You can track your order status in your profile.
       </p>
     </div>
     <?php endif; ?>
@@ -133,45 +133,28 @@
 
   <script src="../../assets/js/api-helper.js"></script>
   <script>
-    // Clean up cart after successful payment
-    if (typeof localStorage !== 'undefined') {
-      localStorage.removeItem('saved_cart_' + encodeURIComponent((JSON.parse(sessionStorage.getItem('currentUser') || '{}').email || '').toLowerCase()));
-    }
-
-    // Verify payment status when page loads
-    (async function() {
-      const urlParams = new URLSearchParams(window.location.search);
-      const orderId = urlParams.get('order');
-      const invoiceId = urlParams.get('invoice_id');
-
-      if (orderId || invoiceId) {
-        try {
-          // Wait for API helper to load
-          if (typeof getAPIBaseURL === 'undefined') {
-            await new Promise(resolve => setTimeout(resolve, 500));
-          }
-
-          const apiBaseUrl = (typeof getAPIBaseURL === 'function') 
-            ? getAPIBaseURL() 
-            : (window.API_BASE_URL || new URL('../../api/api', location.href).href);
-          
-          const verifyUrl = apiBaseUrl + '/payments/gcash-verify.php?' + 
-            (orderId ? 'order_id=' + encodeURIComponent(orderId) : '');
-          
-          const response = await fetch(verifyUrl);
-          const data = await response.json();
-          
-          if (data.success && data.data.status === 'Paid') {
-            console.log('Payment verified successfully');
-            // Payment is confirmed, status updated
-          } else {
-            console.log('Payment verification:', data);
-          }
-        } catch (error) {
-          console.error('Error verifying payment:', error);
-          // Don't show error to user as webhook should handle it
+    (async function verifyPayment() {
+      const order = new URLSearchParams(location.search).get('order');
+      if (!order) return;
+      const message = document.querySelector('.thank-you-message');
+      message.textContent = 'Checking your payment…';
+      try {
+        const response = await fetch('../../api/api/payments/gcash-verify.php?order_id=' + encodeURIComponent(order), {cache:'no-store'});
+        const result = await response.json();
+        if (response.ok && result.success && result.data?.status === 'Paid' &&
+            result.data.payment_status === 'Paid' && result.data.order_id === order) {
+          document.querySelector('.thank-you-icon i').className = 'fas fa-check-circle';
+          document.querySelector('.thank-you-title').textContent = 'Thank you for your order!';
+          message.textContent = 'Your payment has been confirmed.';
+          const user = JSON.parse(sessionStorage.getItem('currentUser') || '{}');
+          const key = (user.email || user.username || 'guest').toLowerCase();
+          localStorage.removeItem('saved_cart_' + encodeURIComponent(key));
+          return;
         }
+      } catch (error) {
+        console.warn('Could not verify payment',error);
       }
+      message.textContent = 'Payment has not been confirmed. Check your order history or contact the cashier before paying again.';
     })();
   </script>
 </body>

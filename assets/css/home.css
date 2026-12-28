@@ -47,3 +47,54 @@ footer{justify-content:center;gap:12px}footer a:first-child{margin:0}
 header img{height:66px;object-fit:contain}
 @media(min-width:851px){h1{font-size:min(5.1vw,80px)}}
 @media(max-width:850px){header img{height:50px}}
+
+/* Keep the portal and the published storefront aligned. */
+:root{--gold:#ffda54;--forest:#104632}
+body{font-family:"Segoe UI",system-ui,sans-serif}
+a:focus-visible{outline:3px solid #2770ae;outline-offset:4px}
+header{padding-block:10px}
+header>a:first-child{display:flex;align-items:center}
+nav a{font-size:16px;min-height:44px}
+.primary,.login{min-height:44px;justify-content:center}
+.hero h1{text-wrap:balance}
+.hero p{line-height:1.6;text-wrap:pretty}
+.hero .primary{box-shadow:0 4px 10px #10463218}
+.art{isolation:isolate}
+.art b{display:flex;flex-direction:column;justify-content:center;align-items:center}
+.links a{padding:clamp(18px,2vw,30px);line-height:1.3}
+.links small{margin-top:8px;line-height:1.48}
+.links span{width:34px;height:34px;display:grid;place-items:center;background:#edf5dc;border-radius:50%;color:var(--forest);font-size:20px}
+@media(hover:hover){
+ nav a:hover{color:var(--forest);border-color:#80a94e}
+ .login:hover{background:#f0f6e7;color:var(--forest)}
+ .primary:hover{background:#21613f;color:white}
+}
+@media(min-width:851px) and (max-width:1050px){
+ header,nav{gap:20px}
+ .hero .primary{padding-inline:18px}
+ .hero .secondary{margin-left:14px}
+ .art b{width:21%}
+}
+@media(max-width:850px){
+ header{padding-block:9px 0}
+ nav{gap:8px;justify-content:space-around}
+ nav a{padding:9px 2px;font-size:15px}
+ .hero{padding-top:30px}
+ .hero h1{margin:14px 0}
+ .hero p{margin:14px auto 22px}
+ .hero .art{margin-top:20px}
+ .branches{padding-block:16px;flex-wrap:wrap}
+ #portals{padding-block:30px 40px}
+ .links{gap:12px}
+ footer{justify-content:center;text-align:center}
+}
+@media(max-width:370px){
+ .hero{padding-inline:4%}
+ .hero h1{font-size:10.9vw}
+ .hero .secondary{margin-left:10px}
+ .login,.primary{padding-inline:12px}
+ .branches{gap:7px}
+}
+@media(prefers-reduced-motion:no-preference) and (hover:hover){
+ .primary,.login,.links a,nav a{transition:background-color .17s,color .17s,border-color .17s}
+}

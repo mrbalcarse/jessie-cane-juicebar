@@ -83,7 +83,7 @@ document.addEventListener('DOMContentLoaded', function(){
               window.showAuthModal('login');
             } else {
               // Redirect to dashboard where modal is available
-              window.location.href = 'customer_dashboard.php';
+              window.location.href = 'customer_dashboard.php?login=1';
             }
           });
         }

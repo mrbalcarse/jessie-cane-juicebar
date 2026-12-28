@@ -9,7 +9,7 @@
 <body>
 <header><a href="index.php"><img src="../assets/images/logo_green.png" width="108" alt="Jessie Cane"></a>
 <nav><a aria-current="page" href="index.php">Home</a><a href="customer/drinks.php">Menu</a><a href="customer/inquiry.php">Events</a><a href="#portals">Portals</a></nav>
-<a class="login" href="customer/customer_dashboard.php"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="7" r="4"/><path d="M4 22v-2a8 7 0 0 1 16 0v2"/></svg>Customer login</a></header>
+<a class="login" href="customer/customer_dashboard.php?login=1"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="7" r="4"/><path d="M4 22v-2a8 7 0 0 1 16 0v2"/></svg>Customer login</a></header>
 <main>
 <section class="hero">
 <div><div class="eyebrow">Jessie Cane Juicebar</div>
