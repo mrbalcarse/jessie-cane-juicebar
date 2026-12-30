@@ -225,7 +225,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
   <style>
-    html, body { height: 100%; overflow: hidden; }
     body { background-color: #fffde9; margin: 0; padding: 0; }
     
     /* Unified theme - Purple gradient for unified cashier portal */
@@ -356,7 +355,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   </style>
   <link rel="stylesheet" href="../../assets/css/responsive.css">
 </head>
-<body>
+<body class="staff-login">
   <header>
     <div class="left-header">
       <img src="../../assets/images/logo.png" alt="Jessie Cane Logo" onerror="this.style.display='none'">
@@ -368,7 +367,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     </div>
   </header>
 
-  <main style="display: flex; justify-content: center; align-items: center; height: calc(100vh - 80px); padding: 20px;">
+  <main>
     <div class="login-container">
       <div class="cashier-branding" id="cashierBranding">
         <h2><i class="fas fa-cash-register"></i> CASHIER LOGIN</h2>
@@ -384,22 +383,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
       <form class="auth-form" id="cashierLoginForm">
         <label for="email">Email</label>
-        <input type="email" id="email" placeholder="Enter your branch email" required>
+        <input type="email" id="email" autocomplete="username" placeholder="Enter your branch email" required>
 
         <label for="password">Password</label>
         <div class="password-wrapper">
-          <input type="password" id="password" placeholder="Enter your password" required>
-          <button type="button" class="password-toggle" id="togglePassword"><i class="fas fa-eye"></i></button>
+          <input type="password" id="password" autocomplete="current-password" placeholder="Enter your password" required>
+          <button type="button" class="password-toggle" id="togglePassword" aria-label="Show password" aria-controls="password"><i class="fas fa-eye"></i></button>
         </div>
 
         <div id="otp-section" style="display:none;">
           <label for="otp">2FA Code (from Admin)</label>
-          <input type="text" id="otp" placeholder="Enter 6-digit code" inputmode="numeric" maxlength="6">
-          <p style="font-size:12px;color:#666;margin-top:6px;">
-            Login request sent to admin. Ask admin for the one-time code.
-          </p>
+          <input type="text" id="otp" autocomplete="one-time-code" aria-describedby="otp-notice" placeholder="Enter 6-digit code" inputmode="numeric" maxlength="6">
         </div>
-        <div id="otp-notice" class="otp-notice"></div>
+        <div id="otp-notice" class="otp-notice" role="status"></div>
 
         <button type="submit" class="btn-main" id="loginBtn">
           <i class="fas fa-sign-in-alt"></i> Log In
@@ -417,7 +413,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <div class="modal">
       <div class="modal__header">
         <h3><i class="fas fa-key"></i> Password Assistance</h3>
-        <button id="forgotClose" style="background:none;border:0;color:#fff;font-size:20px;">&times;</button>
+        <button id="forgotClose" aria-label="Close" style="background:none;border:0;color:#fff;font-size:20px;">&times;</button>
       </div>
       <div class="modal__body">
         Please contact the <strong>system administrator</strong> to reset your password.<br><br>
@@ -434,7 +430,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <div class="modal">
       <div class="modal__header">
         <h3><i class="fas fa-triangle-exclamation"></i> Login Error</h3>
-        <button id="errorClose" style="background:none;border:0;color:#fff;font-size:20px;">&times;</button>
+        <button id="errorClose" aria-label="Close" style="background:none;border:0;color:#fff;font-size:20px;">&times;</button>
       </div>
       <div class="modal__body" id="errorMessage">Invalid email or password!</div>
     </div>
@@ -493,10 +489,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 
       function setTwoFactorMode(enabled) {
+        form.closest('.login-container').classList.toggle('verifying', enabled);
         if (enabled) {
           otpSection.style.display = 'block';
           otpInput.required = true;
-          otpInput.focus();
+          requestAnimationFrame(() => otpInput.focus());
           loginBtn.innerHTML = '<i class="fas fa-shield-halved"></i> Verify 2FA';
         } else {
           otpSection.style.display = 'none';
@@ -551,7 +548,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
           if (data.success && data.requires_2fa) {
             pending2FARequestId = data.request_id;
             setTwoFactorMode(true);
-            otpNotice.textContent = '2FA required. Admin has been notified. Enter the OTP code below.';
+            otpNotice.textContent = 'Ask the administrator for your six-digit code.';
             otpNotice.style.display = 'block';
             resetLoginButton();
             return;
@@ -621,6 +618,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
       togglePassword.addEventListener('click', function() {
         const type = passwordInput.getAttribute('type') === 'password' ? 'text' : 'password';
         passwordInput.setAttribute('type', type);
+        togglePassword.setAttribute('aria-label', type === 'text' ? 'Hide password' : 'Show password');
         const icon = togglePassword.querySelector('i');
         icon.classList.toggle('fa-eye');
         icon.classList.toggle('fa-eye-slash');

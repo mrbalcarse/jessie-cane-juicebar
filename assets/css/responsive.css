@@ -11,7 +11,6 @@ body :is(.login-container,.inquiry-container,.thank-you-container,.profile-card,
  box-sizing:border-box;border:1px solid var(--edge);background:white;border-radius:20px;box-shadow:0 6px 18px #1734110a}
 body :is(.admin-branding,.cashier-branding,.login-container .btn-main,.product .add-btn){background:var(--cane);color:white;border-radius:14px}
 body .login-container .forgot-password{color:var(--cane)}
-body .login-container{margin:clamp(30px,8vh,94px) auto;max-width:min(440px,92%);padding:clamp(18px,3vw,36px)}
 body :is(.auth-form,.inquiry-form) :is(input:not([type=checkbox]),select,textarea){box-sizing:border-box;max-width:100%;min-height:44px;border:1px solid #80968a;background:white;font-size:16px}
 body .banner{position:relative;background:#124632;height:clamp(355px,36vw,500px);overflow:hidden}
 body .banner>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.16}
@@ -101,11 +100,9 @@ body .event-description h2,body .announcements-section h2,body .inquiry-header h
 body .event-description p,body .announcement-card p{line-height:1.6;text-wrap:pretty}
 body .announcements-grid .announcement-card{min-width:0!important;max-width:100%!important;overflow-wrap:anywhere}
 body .login-container,body .profile-card,body .inquiry-container,body .thank-you-container{font-family:var(--ui);color:var(--ink);box-shadow:0 2px 5px #153f2f06,0 12px 36px #153f2f0a}
-body:has(.login-container){background:linear-gradient(155deg,#f1f7df 0%,#fffcf3 65%);min-height:100dvh}
-body .login-container{margin:clamp(24px,6vh,72px) auto;padding:clamp(18px,3vw,30px)}
-body .login-container :is(.admin-branding,.cashier-branding){padding:22px 14px;margin:0 0 24px}
-body .login-container :is(.admin-branding,.cashier-branding) :is(h1,h2){font:700 26px/1.15 var(--ui);letter-spacing:-.025em;text-transform:none}
-body .login-container .branch-info{margin-top:14px;padding-top:12px}
+body .login-container :is(.admin-branding,.cashier-branding){padding:var(--brand-space) 12px;margin:0 0 var(--form-space)}
+body .login-container :is(.admin-branding,.cashier-branding) :is(h1,h2){font:700 clamp(20px, 3.3vh, 26px)/1.15 var(--ui);letter-spacing:-.025em;text-transform:none}
+body .login-container .branch-info{margin-top:var(--field-space);padding-top:var(--field-space)}
 body .login-container .branch-badges{gap:6px;flex-wrap:wrap}
 body .login-container .branch-badge{font:600 12px/1.35 var(--ui);background:#ffffff1c!important;border:1px solid #ffffff4d;color:white;padding:5px 10px}
 body :is(.login-container,.inquiry-container,.profile-card) label{font:600 15px/1.35 var(--ui);color:var(--ink)}
@@ -114,7 +111,7 @@ body :is(.login-container,.inquiry-container,.profile-card) :is(input:not([type=
 body .login-container .password-wrapper input{padding-right:46px}
 body .login-container .password-toggle{width:42px;height:42px;right:3px;color:var(--cane)}
 body .login-container .btn-main{font:650 16px/1.3 var(--ui);border-radius:12px;min-height:46px;margin-top:10px;box-shadow:none}
-body .login-container .forgot-password{font:600 14px var(--ui);margin-top:18px}
+body .login-container .forgot-password{font:600 14px var(--ui);margin:0}
 body .inquiry-container{max-width:820px;padding:clamp(18px,4vw,44px);margin:clamp(22px,4vw,56px) auto}
 body .inquiry-container p{font:400 16px/1.55 var(--ui)}
 body .inquiry-form .field-row{margin-top:6px}
@@ -421,4 +418,184 @@ body .thank-you-container .order-info{max-width:100%;box-sizing:border-box;overf
  body .thank-you-container .btn{width:100%;box-sizing:border-box}
  body .event-slideshow .slideshow-wrapper{width:100%}
  body .event-slideshow .event-slide.active{width:100%;height:100%;object-fit:cover}
+}
+
+/* Staff sign-in sizes from the available height, including wrapped headers.
+   Auto margins center a short form and collapse when the page needs to scroll. */
+html:has(.staff-login) { height:auto; overflow:visible; }
+body.staff-login {
+  --field-space:clamp(7px, 1.4vh, 13px);
+  --form-space:clamp(14px, 2.6vh, 24px);
+  --brand-space:clamp(12px, 2.4vh, 22px);
+  display:flex;
+  flex-direction:column;
+  height:auto;
+  min-height:100vh;
+  min-height:100svh;
+  overflow:visible;
+  background:linear-gradient(155deg,#f1f7df,#fffcf3 65%);
+}
+.staff-login > header {
+  position:static;
+  flex-direction:row;
+  flex-wrap:wrap;
+  min-height:0;
+  padding:clamp(6px,1.1vh,12px) clamp(14px,5vw,112px);
+  gap:4px 12px;
+}
+.staff-login .left-header {min-width:0;gap:clamp(6px,1vw,14px)}
+.staff-login .left-header span {font:700 clamp(15px,1.55vw,19px)/1.25 var(--ui)!important}
+.staff-login .left-header img {
+  width:clamp(68px,10vw,100px);
+  height:clamp(40px,7.3vh,60px);
+}
+.staff-login > main {
+  display:flex;
+  flex:1 0 auto;
+  min-height:0;
+  align-items:flex-start;
+  padding:clamp(12px,3vh,36px) clamp(12px,3vw,32px);
+}
+.staff-login .login-container {
+  width:100%;
+  max-width:clamp(420px,34vw,468px);
+  margin:auto;
+  padding:clamp(16px,min(3.1vh,5vw),30px);
+}
+.staff-login .login-container *, .staff-login > main {box-sizing:border-box}
+.staff-login .login-container .auth-form {gap:6px}
+.staff-login .login-container .auth-form label {margin:0}
+.staff-login .login-container .auth-form input + label {margin-top:var(--field-space)}
+.staff-login .login-container .auth-form input {
+  margin:0;
+  font-size:16px;
+  min-height:44px;
+  padding-block:clamp(9px,1.25vh,12px);
+  scroll-margin-block:16px;
+}
+.staff-login .login-container .btn-main {margin:var(--field-space) 0 0;min-height:44px}
+.staff-login .forgot-password a {display:inline-flex;align-items:center;min-height:36px}
+.staff-login .login-container .branch-badges {margin-top:8px}
+.staff-login .login-container .branch-badge {padding:4px 8px}
+.staff-login .login-container.verifying .branch-info {display:none}
+.staff-login #otp-section {margin-top:var(--field-space)}
+.staff-login #otp-section label {display:block;margin-bottom:6px}
+.staff-login #otp-notice {margin:0;font:14px/1.4 var(--ui);padding:8px 12px}
+.staff-login .modal-overlay {padding:12px;box-sizing:border-box}
+.staff-login .modal-overlay .modal {
+  width:min(100%,520px);
+  max-height:calc(100vh - 24px);
+  max-height:calc(100dvh - 24px);
+  overflow:auto;
+  overflow-wrap:anywhere;
+}
+.staff-login .modal__header {background:var(--cane);gap:8px}
+.staff-login .modal__header h3 {font:650 18px/1.3 var(--ui);margin:0}
+.staff-login .modal__header button {min-width:40px;min-height:40px;cursor:pointer}
+.staff-login .btn-modal--primary {background:var(--cane);min-height:42px}
+@media (max-width:650px) {
+  .staff-login > header {flex-direction:column;padding:6px 12px}
+  .staff-login .left-header img {height:40px;width:68px}
+  .staff-login .right-header {width:100%;gap:12px}
+  .staff-login .right-header .nav-btn {min-height:38px;padding:6px 14px}
+  .staff-login .login-container {max-width:420px}
+}
+@media (max-height:700px), (max-width:420px) {
+  .staff-login {--brand-space:12px;--form-space:14px;--field-space:7px}
+  .staff-login .login-container :is(.cashier-branding,.admin-branding) p {margin:4px 0 0}
+  .staff-login .login-container .branch-badges {gap:5px;margin-top:6px}
+  .staff-login .login-container .branch-badge {padding:4px 7px}
+  .staff-login .login-container .auth-form {gap:5px}
+  .staff-login .login-container .auth-form input {padding-block:9px}
+}
+@media (max-height:600px) {
+  .staff-login > main {padding-block:10px}
+  .staff-login .login-container {padding:14px}
+  .staff-login .login-container .branch-info > span,
+  .staff-login .login-container .cashier-branding p {display:none}
+  .staff-login .login-container .branch-info {border:0;padding:0}
+  .staff-login .login-container .branch-badges {margin:0}
+}
+@media (max-height:500px) and (min-width:540px) {
+  .staff-login .login-container {
+    display:grid;
+    grid-template-columns:minmax(0, 4fr) minmax(240px, 5fr);
+    gap:18px;
+    max-width:720px;
+  }
+  .staff-login .login-container :is(.cashier-branding,.admin-branding) {
+    display:grid;align-content:center;margin:0;
+  }
+  .staff-login .login-container .branch-badges {flex-direction:column;align-items:center;gap:8px}
+  .staff-login .login-container .branch-info {margin-top:16px}
+}
+@media (min-width:651px), (min-width:540px) and (max-height:500px) {
+  .staff-login > header {flex-direction:row;justify-content:space-between}
+  .staff-login > header .right-header {width:auto;gap:4px}
+}
+@media (max-height:500px) and (min-width:540px) {
+  .staff-login > header {padding:4px 2%;flex-wrap:nowrap}
+  .staff-login > header .left-header img {width:64px;height:38px}
+  .staff-login > header .right-header {flex:none}
+  .staff-login > header .right-header .nav-btn {min-height:38px;padding:6px 9px}
+  .staff-login .login-container {gap:12px;padding:12px}
+  .staff-login .login-container .auth-form {gap:3px;min-width:0}
+  .staff-login .login-container .auth-form input + label {margin-top:4px}
+  .staff-login .login-container .auth-form .btn-main {margin-top:5px}
+  .staff-login .login-container .branch-badge {max-width:100%;white-space:normal}
+  .staff-login > main {padding:8px 12px}
+}
+
+/* Short windows still need access to the cart, checkout and modal actions. */
+body .auth-modal-content .register-form-panel {
+  max-height:none;
+  overflow:visible;
+  justify-content:flex-start;
+}
+body .auth-modal-content .register-split {min-height:0}
+body .auth-modal-content .login-wrapper {padding:clamp(26px,5vh,40px) clamp(18px,5vw,40px)}
+body .auth-modal-content .auth-modal-close {z-index:12}
+body .app .sidebar {scroll-padding-block:16px}
+body .app .sidebar .bottom {flex-shrink:0}
+body.manual-order-page .modal-content .modal-body {scroll-padding-block:16px}
+body #order-cart {top:96px;max-height:calc(100dvh - 116px);min-height:0}
+@media (max-width:900px), (max-height:530px) {
+  body #order-cart {position:relative;top:0;max-height:none}
+}
+@media (max-height:600px) {
+  body > header {position:relative}
+  body #order-cart {top:0}
+  body #modal-backdrop {padding:8px}
+  body #order-modal .modal-body {padding:14px;gap:12px}
+  body #order-modal .modal-right {gap:8px}
+  body #order-modal .modal-left {max-height:230px}
+  body #order-modal #modal-img {max-height:100%}
+  body #order-modal .modal-actions {padding-bottom:4px}
+  body .popup-overlay .popup,body .auth-modal-content {scroll-padding-block:16px}
+  body.manual-order-page {overflow:auto}
+  body.manual-order-page .app .main {height:auto;overflow:visible}
+  body.manual-order-page .manual-order-container {overflow:visible;flex:auto}
+  body.manual-order-page :is(.menu-section,.cart-section) {height:auto;overflow:visible}
+  body.manual-order-page .cart-section {position:static}
+  body.manual-order-page .menu-grid {max-height:none;overflow:visible}
+  body.manual-order-page .modal-content :is(.modal-header,.modal-footer) {padding:8px 14px}
+  body.manual-order-page .modal-content .modal-header h3 {margin:0;font-size:18px}
+}
+@media (prefers-reduced-motion:reduce) {
+  html:focus-within,body.staff-login *,body .auth-modal *,body .app *,body .popup-overlay * {
+    scroll-behavior:auto!important;
+    transition-duration:0s!important;
+    animation-duration:.01ms!important;
+    animation-iteration-count:1!important;
+  }
+}
+.staff-login > header .right-header {margin-top:0}
+@media (max-height:350px) and (min-width:540px) {
+  .staff-login .login-container {padding:8px 12px}
+  .staff-login .login-container .btn-main {padding-block:9px}
+}
+body #order-cart {right:auto}
+body .modal-backdrop .modal, body .popup-overlay .popup, body .auth-modal .auth-modal-content {
+  overscroll-behavior:contain;
+  scrollbar-gutter:stable;
 }

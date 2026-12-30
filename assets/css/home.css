@@ -98,3 +98,40 @@ nav a{font-size:16px;min-height:44px}
 @media(prefers-reduced-motion:no-preference) and (hover:hover){
  .primary,.login,.links a,nav a{transition:background-color .17s,color .17s,border-color .17s}
 }
+
+/* Keep the drinks, calls to action and branch strip together on short displays. */
+@media(min-width:851px) and (max-height:740px){
+ header{padding-block:6px}
+ header img{height:clamp(46px,8vh,58px)}
+ .hero{padding-block:clamp(22px,4vh,30px)}
+ .hero h1{font-size:min(5.1vw,clamp(44px,10vh,76px));margin:16px 0}
+ .hero p{margin:12px 0 20px}
+ .art{width:min(100%,86vh);min-width:min(350px,100%);justify-self:center}
+ .art b{width:max(19%,88px);font-size:clamp(19px,4vh,29px)}
+ .art small{font-size:clamp(10px,1.9vh,13px)}
+ .branches{padding-block:14px}
+}
+@media(min-width:640px) and (max-width:850px) and (max-height:550px){
+ header{padding:4px 3%;gap:8px}
+ header img{width:72px;height:44px}
+ nav{order:0;width:auto;gap:12px}
+ .hero{grid-template-columns:51% 49%;text-align:left;padding:20px 4%}
+ .hero h1{font-size:5.35vw;margin:10px 0}
+ .hero p{font-size:15px;line-height:1.4;margin:10px 0 16px}
+ .hero .art{margin:0 auto}
+ .hero .secondary{margin-left:10px}
+ .art b{width:max(22%,78px)}
+ .branches{padding-block:10px}
+}
+@media(max-width:369px){
+ header{padding-inline:4%}
+ header img{width:72px}
+ .hero .secondary{display:inline-flex;align-items:center;min-height:44px;padding:0;border:0;text-decoration:underline;text-underline-offset:4px}
+ .hero .art b{width:78px;right:-1%;top:-6%}
+ .branches{row-gap:4px;text-align:center}
+}
+@media(max-width:310px){
+ .hero .secondary{display:flex;width:fit-content;margin:4px auto 0}
+ .branches{flex-direction:column}
+ .branches i{display:none}
+}

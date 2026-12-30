@@ -128,7 +128,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
   <style>
-    html, body { height: 100%; overflow: hidden; }
     body {
       background-color: #fffde9;
       margin: 0;
@@ -207,7 +206,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   </style>
   <link rel="stylesheet" href="../../assets/css/responsive.css">
 </head>
-<body>
+<body class="staff-login">
   <header>
     <div class="left-header">
       <img src="../../assets/images/logo.png" alt="Jessie Cane Logo" onerror="this.style.display='none'">
@@ -219,7 +218,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     </div>
   </header>
 
-  <main style="display: flex; justify-content: center; align-items: center; height: calc(100vh - 80px); padding: 20px;">
+  <main>
     <div class="login-container">
       <div class="admin-branding">
         <h2><i class="fas fa-user-shield"></i> ADMIN LOGIN</h2>
@@ -227,12 +226,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
       </div>
       <form class="auth-form" id="adminLoginForm">
         <label for="email">Email</label>
-        <input type="email" id="email" placeholder="Enter your email" required>
+        <input type="email" id="email" autocomplete="username" placeholder="Enter your email" required>
 
         <label for="password">Password</label>
         <div class="password-wrapper">
-          <input type="password" id="password" placeholder="Enter your password" required>
-          <button type="button" class="password-toggle" id="togglePassword">
+          <input type="password" id="password" autocomplete="current-password" placeholder="Enter your password" required>
+          <button type="button" class="password-toggle" id="togglePassword" aria-label="Show password" aria-controls="password">
             <i class="fas fa-eye"></i>
           </button>
         </div>
@@ -372,6 +371,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         togglePassword.addEventListener('click', function() {
           const type = passwordInput.getAttribute('type') === 'password' ? 'text' : 'password';
           passwordInput.setAttribute('type', type);
+          togglePassword.setAttribute('aria-label', type === 'text' ? 'Hide password' : 'Show password');
           const icon = togglePassword.querySelector('i');
           if (type === 'password') {
             icon.classList.remove('fa-eye-slash');
