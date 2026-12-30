@@ -4,6 +4,12 @@ import {readFileSync, writeFileSync, mkdirSync, copyFileSync} from 'node:fs';
 const read = path => readFileSync(path, 'utf8');
 mkdirSync('dist/assets/images', {recursive:true});
 mkdirSync('dist/assets/css', {recursive:true});
+// Demo assets must come from the same PHP release as its templates.
+const connected = JSON.parse(read('vercel.json')).rewrites?.some(r => r.source === '/public/:path*');
+if (connected) {
+  writeFileSync('dist/index.html', '<a href="/public/index.php">Open the Jessie Cane school demo</a>');
+  process.exit(0);
+}
 const copy = name => copyFileSync('assets/images/'+name, 'dist/assets/images/'+name);
 copy('logo_green.png');
 copy('event_stall1.jpg');
@@ -23,25 +29,39 @@ const hero = read('public/index.php').split('<section id="portals">')[0]
   .replaceAll('index.php','/')
   .replaceAll('customer/drinks.php','#menu')
   .replaceAll('customer/inquiry.php','#events')
-  .replace('<a href="#portals">Portals</a>','')
+  .replace('<a href="#portals">Portals</a>','<a href="#features">Project</a>')
   .replace(/<a class="login".*?<\/a>/,'<a class="login" href="#branches">Our branches</a>')
   .replace('Order now','View menu')
-  .replace('Book an event','Event inquiries')
-  .replace('order from','visit')
+  .replace('Book an event','Explore project')
+  .replace('class="secondary" href="#events"', 'class="secondary" href="#features"')
+  .replace('Pick your flavor and order from either branch.', 'Explore the menu for two branches in one ordering system.')
   .replace('class="branches"','class="branches" id="branches"');
 const html = hero + `
 <section id="menu"><h2>Our menu</h2>
-<p>Order in person at SM Fairview or SM San Jose del Monte.</p>
+<p>Sample prices for the Fairview and San Jose del Monte branches.</p>
 <div class="menu-grid">${cards.join('\n')}</div></section>
-<section id="events"><img src="/assets/images/event_stall1.jpg" loading="lazy" alt="Jessie Cane juice stall at an event"><div><div class="eyebrow">Events</div><h2>Planning an event?</h2>
-<p>Send us your event date, location and guest count to ask about a Jessie Cane juice stall.</p>
-<a class="primary" href="mailto:events@jessiecane.com?subject=Event%20inquiry">events@jessiecane.com</a></div></section>
+<section id="events"><img src="/assets/images/event_stall1.jpg" loading="lazy" alt="Jessie Cane juice stall at an event"><div><div class="eyebrow">Events</div><h2>Event inquiries</h2>
+<p>The project also shows how a customer can request a juice stall for an event and how staff can review the inquiry.</p>
+</div></section>
+<section id="features"><h2>One system, three portals</h2>
+<p>This public preview shows the menu. The private school demo connects both branches with PHP and MySQL.</p>
+<div class="links">
+<div><h3>Customer</h3><p>Sign in with email or Google, customize drinks, choose a branch and try PayMongo test checkout.</p></div>
+<div><h3>Cashier</h3><p>Use a one-time code to sign in, manage branch orders and record walk-in sales.</p></div>
+<div><h3>Admin</h3><p>Approve cashier access, manage drinks and stock, review inquiries and compare branch sales.</p></div>
+</div></section>
 </main><footer>© ${new Date().getFullYear()} Jessie Cane Juicebar <a href="#">Back to top ↑</a></footer>
 </body></html>`;
 if (/<\?|\.php/.test(html)) throw Error('Unexpected PHP in public export');
 writeFileSync('dist/index.html',html);
 writeFileSync('dist/assets/css/home.css',read('assets/css/home.css').replaceAll('#portals','#menu')+`
 
+#features{padding:clamp(32px,5vw,72px) max(5%,(100% - 1320px)/2)}
+#features>p{max-width:720px;margin-left:0}
+#features .links>div{padding:clamp(16px,2vw,30px);background:white;border:1px solid #dae4d4;border-radius:20px}
+#features h3{margin:0;font-size:22px}
+#features .links p{font-size:16px;margin:8px 0 0}
+@media(max-width:850px){#features .links{gap:12px}}
 #menu{padding-block:clamp(38px,5vw,86px)}
 #menu h2{margin-bottom:10px}
 #menu p{margin:0 0 28px;max-width:none}
@@ -60,7 +80,7 @@ article h3{line-height:1.2;margin:18px 0;font-size:clamp(18px,1.55vw,24px)}
 #events img{width:100%;aspect-ratio:1.5;object-fit:cover;border-radius:24px}
 #events h2{margin:14px 0}
 @media(max-width:970px){.menu-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@media(max-width:850px){nav{justify-content:center;gap:28px}#events{grid-template-columns:1fr;text-align:center;padding-block:36px}}
+@media(max-width:850px){nav{justify-content:center;gap:clamp(10px,4vw,28px)}#events{grid-template-columns:1fr;text-align:center;padding-block:36px}}
 @media(max-width:700px){
 .menu-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 #menu{padding-inline:4%}

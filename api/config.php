@@ -24,7 +24,15 @@ if ($projectBasePath === '/' || $projectBasePath === '\\') {
     $projectBasePath = '';
 }
 
-define('BASE_URL', $protocol . '://' . $httpHost . $projectBasePath);
+// On shared hosting the public Vercel domain differs from the PHP origin.
+function demoSetting(string $key): string {
+    return trim((string) (getenv($key) ?: ($GLOBALS['jc_settings'][$key] ?? '')));
+}
+$origin = rtrim(demoSetting('PUBLIC_URL'), '/');
+if ($origin !== '' && !preg_match('~^https://[a-zA-Z0-9.-]+$~D', $origin)) {
+    throw new RuntimeException('Invalid public origin');
+}
+define('BASE_URL', $origin ?: $protocol . '://' . $httpHost . $projectBasePath);
 define('API_BASE_URL', BASE_URL . '/api/api');
 
 // Database Configuration (can be moved to separate file if needed)
@@ -39,14 +47,14 @@ define('XENDIT_SECRET_KEY', getenv('XENDIT_SECRET_KEY') ?: '');
 define('XENDIT_WEBHOOK_TOKEN', getenv('XENDIT_WEBHOOK_TOKEN') ?: '');
 
 // PayMongo Configuration
-define('PAYMONGO_SECRET_KEY', getenv('PAYMONGO_SECRET_KEY') ?: '');
-define('PAYMONGO_PUBLIC_KEY', getenv('PAYMONGO_PUBLIC_KEY') ?: '');
-define('PAYMONGO_API_URL', 'https://api.paymongo.com/v1');
-define('PAYMONGO_WEBHOOK_SECRET', getenv('PAYMONGO_WEBHOOK_SECRET') ?: '');
+define('PAYMONGO_SECRET_KEY', demoSetting('PAYMONGO_SECRET_KEY'));
+define('PAYMONGO_PUBLIC_KEY', demoSetting('PAYMONGO_PUBLIC_KEY'));
+define('PAYMONGO_API_URL', 'https://api.paymongo.com/v2');
+define('PAYMONGO_WEBHOOK_SECRET', demoSetting('PAYMONGO_WEBHOOK_SECRET'));
 
 // Google OAuth Configuration
 
-define('GOOGLE_CLIENT_ID', getenv('GOOGLE_CLIENT_ID') ?: '');
-define('GOOGLE_CLIENT_SECRET', getenv('GOOGLE_CLIENT_SECRET') ?: '');
+define('GOOGLE_CLIENT_ID', demoSetting('GOOGLE_CLIENT_ID'));
+define('GOOGLE_CLIENT_SECRET', demoSetting('GOOGLE_CLIENT_SECRET'));
 define('GOOGLE_REDIRECT_URI', BASE_URL . '/api/api/auth/google-callback.php');
 define('FRONTEND_DOMAIN', BASE_URL . '/public/customer');

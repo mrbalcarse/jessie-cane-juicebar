@@ -135,3 +135,8 @@ nav a{font-size:16px;min-height:44px}
  .branches{flex-direction:column}
  .branches i{display:none}
 }
+
+.demo-strip{padding:10px 5%;background:#fff1b4;color:#174632;line-height:1.45;text-align:center;font-size:clamp(13px,1.15vw,16px);text-wrap:pretty}
+.demo-strip strong{margin-right:8px}
+@media(max-width:540px){.demo-strip strong{display:block;margin:0}}
+@media(max-height:450px){.demo-strip{padding-block:6px}}

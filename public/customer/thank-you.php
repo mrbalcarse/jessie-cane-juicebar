@@ -145,7 +145,7 @@
             result.data.payment_status === 'Paid' && result.data.order_id === order) {
           document.querySelector('.thank-you-icon i').className = 'fas fa-check-circle';
           document.querySelector('.thank-you-title').textContent = 'Thank you for your order!';
-          message.textContent = 'Your payment has been confirmed.';
+          message.textContent = 'Test payment confirmed. No real charge or pickup.';
           const user = JSON.parse(sessionStorage.getItem('currentUser') || '{}');
           const key = (user.email || user.username || 'guest').toLowerCase();
           localStorage.removeItem('saved_cart_' + encodeURIComponent(key));
@@ -154,7 +154,7 @@
       } catch (error) {
         console.warn('Could not verify payment',error);
       }
-      message.textContent = 'Payment has not been confirmed. Check your order history or contact the cashier before paying again.';
+      message.textContent = 'Test payment pending. Refresh in a moment or check your order history. No real charge was made.';
     })();
   </script>
 </body>

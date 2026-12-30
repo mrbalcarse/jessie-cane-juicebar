@@ -84,6 +84,11 @@ if (!$order) {
     exit;
 }
 
+if ($order['payment_method'] === 'paymongo' && $payment_status && $payment_status !== $order['payment_status']) {
+    http_response_code(409);
+    echo json_encode(['success' => false, 'message' => 'Only PayMongo can confirm the test payment.']);
+    exit;
+}
 $updateFields = [];
 $dbId = (int) $order['id'];
 $params = [':id' => $dbId];

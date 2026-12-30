@@ -2,6 +2,9 @@
 .env*
 !.env.example
 db-local.php
+private.php
+serv00-staff.txt
+Serv00-upload/
 *.local.php
 *.pem
 *.p12

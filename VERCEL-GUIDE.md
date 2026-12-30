@@ -1,36 +1,97 @@
-# Jessie Cane on Vercel
+# Jessie Cane school demo
 
-## 1. Understand the two deployments
+The [Vercel preview](https://jessie-cane-juicebar.vercel.app/) shows the menu and explains the three portals. Serv00 will run PHP and MySQL. Use fictional order details and test payments only.
 
-Your browser visits Vercel. The included vercel-proxy/vercel.json redirects the home page to /public/index.php and forwards requests to your PHP website over HTTPS. That website runs PHP and talks to MySQL. You can also use the PHP website directly. The local address 127.0.0.1 is only available on your PC.
+## 1. Get your hosting account
 
-## 2. Set up a staging website
+1. [Register at Serv00](https://www.serv00.com/register-account/) and check your email for approval and login instructions.
+2. Sign in to the [DevilWEB panel](https://docs.serv00.com/DevilWEB/) from the activation email. Open **WWW websites**. Find your assigned domain or add a PHP website. Use PHP 8.3 with sessions, mysqli, PDO MySQL, mbstring and cURL.
+3. Test HTTPS. If needed, open **SSL → WWW websites → Manage → Add certificate → Generate Let's Encrypt certificate**. [Serv00 SSL instructions](https://docs.serv00.com/SSL/)
 
-1. Choose PHP 8.3 hosting with MySQL 8, HTTPS, PHP sessions, mysqli, pdo_mysql, curl and mbstring. The app uses PHP for both its pages and its API. Keep the PHP origin at the root of its own domain.
-2. Use the jessie-cane directory as the application folder. Preserve public/, assets/, api/, api-config.js and the required PHP includes at their original relative paths. Configure the host to serve only the intended pages, assets and endpoints. The Apache example is in docker/php/site.conf in this repository. Have the host apply equivalent access rules before publishing. Keep setup scripts, credentials, SQL, Git files, backups, logs and documentation outside the web-accessible paths. Never upload the project ZIP to a web directory.
-3. Create an empty MySQL database. Use your host's import tool or MySQL CLI to import database/schema.sql. It drops tables. Never use it on a populated database. If the provider assigns a different name, remove CREATE DATABASE and USE from a copy and select the empty database before importing. Trigger support is needed.
-4. Configure DB_HOST, DB_PORT, DB_NAME, DB_USER and DB_PASS on the PHP host. Use the host's database credentials. The local launcher and its passwords stay on your computer.
-5. Create private staff accounts as described in README.md. Set integration environment variables on the PHP host. PayMongo webhook processing is disabled until signature validation is implemented. Rotate exposed keys. Verify permissions on staff endpoints. Set Cache-Control to private, no-store on personal pages and API responses. Use test payments until verification is complete.
-6. Open your origin's /public/index.php and /api/api/products/get-all.php. Expect the homepage and JSON with 12 seeded products. Fix any errors here before connecting Vercel.
+## 2. Import the database
 
-## 3. Connect Vercel
+1. Click **MySQL → Add database**. Name it **jessie**. Create a database user, choose a password and grant access to this database. Keep external access off.
+2. Save the full database name, database username, password and MySQL hostname privately. For instance, server s3.serv00.com uses mysql3.serv00.com. [Serv00 MySQL instructions](https://docs.serv00.com/MySQL/)
+3. Open [phpMyAdmin](https://pma.serv00.com/). Use your database login. Click the new **empty** database on the left.
+4. Click **Import → Choose File** and select **Serv00-upload/import.sql** on your PC. Click **Import** once. Check that the products table has 12 rows. Never use the reset schema on an existing database.
 
-Replace juice.example.com in vercel-proxy/vercel.json with the PHP host's actual HTTPS hostname. Keep /:path* intact. Never use the Vercel hostname as the destination, which would create a loop.
+## 3. Upload the prepared files
 
-Run in PowerShell from the jessie-cane repository root with Node.js installed.
+Use the **Serv00-upload** folder on your computer or extract **jessie-serv00.zip** once. In WinSCP, choose **SFTP** and enter the SSH server and login from your activation email. [Serv00 file transfer guide](https://docs.serv00.com/SFTP/)
 
-    cd .\vercel-proxy
-    npx vercel login
-    npx vercel
+1. Open **domains → your website domain** on the server. Back up any existing site first.
+2. Place **gate.php** and **private.php** beside **public_html**. Keep any existing configured private.php and add only the missing fields.
+3. Open **public_html** on both sides. Copy everything inside the local folder into the remote folder. Avoid a second nested public_html. If the host's default welcome page remains, move its default index.html outside the website folder.
+4. Keep the ZIP, SQL file, staff login list and setup notes on your PC.
 
-Create a new project for the current folder. Choose Other if prompted for a framework. No build command is needed. Do not deploy the entire workspace. No database credentials belong in this Vercel project.
+```text
+domains/YOUR-DOMAIN/
+  private.php
+  gate.php
+  public_html/
+    index.php
+    public/
+    api/
+    assets/
+    ...other supplied web files
+```
 
-Open the preview link. Verify the menu, both branches, cart, staff login, session persistence across reloads, logout and a sandbox order. Check that redirects stay on the intended hostname. If OAuth or payment links point to the origin, configure the PHP app to use a fixed public HTTPS base URL in api/config.php and api/api/payments/paymongo-create.php and register matching callback URLs with the providers. Verify payment notifications on the server before going live.
+## 4. Edit the server's private.php
 
-After the preview passes, run from vercel-proxy
+Keep the PHP quotes and commas. Never paste passwords or keys into chat, GitHub or screenshots.
 
-    npx vercel --prod
+| Field | Value |
+| --- | --- |
+| host, name, user, password | Your database hostname, full database name, database username and password |
+| port | Keep 3306 unless the host specifies otherwise |
+| demo_code | A new private passphrase for approved testers, different from account passwords |
+| PUBLIC_URL | Keep https://jessie-cane-juicebar.vercel.app without a trailing slash |
+| GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET | Values from your Google web application client |
+| PAYMONGO_SECRET_KEY | Your PayMongo test secret key starting with sk_test_ |
+| PAYMONGO_METHODS | Enabled test methods, for example card,gcash or card |
+| PAYMONGO_WEBHOOK_SECRET | Leave blank until step 7. Checkout stays disabled until this is filled |
 
-Deploy future PHP, CSS and JavaScript changes to the PHP host. Redeploy the Vercel project when its routing changes.
+Open the Serv00 website at **/public/index.php** over HTTPS. Enter your demo code. Test email login, the menu and both staff portals. Keep the local **serv00-staff.txt** private. Use separate browser profiles for the customer, cashier and admin. Get the cashier's six-digit code from the admin security panel.
 
-[Runtime documentation](https://vercel.com/docs/functions/runtimes) · [External rewrites](https://vercel.com/docs/routing/rewrites) · [CLI](https://vercel.com/docs/cli/deploy)
+## 5. Connect the existing Vercel project
+
+Send Codex only the working public HTTPS website address, keeping all credentials private. Codex can handle this step. If connecting manually, open PowerShell inside the **jessie-cane** folder and replace YOUR-DOMAIN with the actual website hostname.
+
+```powershell
+node tools/connect-host.mjs https://YOUR-DOMAIN
+```
+
+Stop if the check fails. It checks the menu, demo screen and webhook route before changing vercel.json. After it passes, review the new destination and publish the configuration.
+
+```powershell
+git diff -- vercel.json
+git add -- vercel.json
+git commit -m "Connect school demo to PHP hosting"
+git push origin main
+```
+
+Wait for **Ready** in Vercel. Open the existing Vercel address in a private window and check for the demo screen. Sign in and refresh. Future PHP changes need uploading to Serv00. To revert to the static preview, run `node tools/connect-host.mjs --static` and publish vercel.json again. [Vercel external rewrites](https://vercel.com/docs/rewrites)
+
+## 6. Google sign-in
+
+Open [Google Auth Platform clients](https://console.cloud.google.com/auth/clients). Select the existing **Web application** client. Under **Authorized redirect URIs**, add and save this exact address.
+
+```text
+https://jessie-cane-juicebar.vercel.app/api/api/auth/google-callback.php
+```
+
+Add approved test users under **Audience** if needed. Start on Vercel and choose **Customer → Login → Continue with Google**. Use a dedicated Google test identity. Google shares the account name and email. Existing password-only and staff accounts cannot be linked automatically. [Google OAuth instructions](https://developers.google.com/identity/protocols/oauth2/web-server)
+
+## 7. PayMongo test checkout
+
+In the [PayMongo dashboard](https://dashboard.paymongo.com/), select **Test mode → Developer Tools → Webhooks**. Add an endpoint for **checkout_session.payment.paid** using this address.
+
+```text
+https://jessie-cane-juicebar.vercel.app/api/api/payments/paymongo-webhook.php
+```
+
+Save the endpoint's test signing secret in **PAYMONGO_WEBHOOK_SECRET** in the server's private.php. This is separate from the API key. [Hosted checkout](https://docs.paymongo.com/docs/payment-channels-hosted-checkout-quick-start) · [Webhook setup](https://docs.paymongo.com/docs/developer-tools-webhook-setup-management)
+
+Place a sample order on Vercel. Open the checkout link or scan the QR with a camera. Only use PayMongo test data. Never use a real card or wallet. Check that webhook delivery returns 200 and that the same order appears paid in customer history, the selected branch and admin. Check that the other branch cannot see it. Cancel a second checkout and confirm it remains unpaid.
+
+During the presentation, explain that orders and sales reports persist in the shared demo database. No drinks will be prepared or delivered. Keep the demo restricted to trusted testers.

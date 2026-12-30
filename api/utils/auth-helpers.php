@@ -14,92 +14,26 @@ function verifyPassword($password, $hash) {
 }
 
 function generateOrderId() {
-    return 'ORD-' . date('Ymd') . '-' . str_pad(rand(1, 9999), 4, '0', STR_PAD_LEFT);
+    return 'ORD-' . date('Ymd') . '-' . strtoupper(bin2hex(random_bytes(3)));
+}
+
+function startApiSession(): void {
+    if (session_status() !== PHP_SESSION_ACTIVE) session_start();
 }
 
 function getAuthUser() {
-    // Get token from header or request
-    // Try multiple ways to get the Authorization header (case-insensitive)
-    $token = null;
-    
-    // Debug: Log all available headers and server vars
-    error_log('DEBUG: Checking for Authorization token...');
-    error_log('DEBUG: $_SERVER keys: ' . implode(', ', array_keys($_SERVER)));
-    
-    // Method 1: Try $_SERVER['HTTP_AUTHORIZATION'] (most reliable)
-    if (isset($_SERVER['HTTP_AUTHORIZATION'])) {
-        $token = trim($_SERVER['HTTP_AUTHORIZATION']);
-        error_log('DEBUG: Found token in HTTP_AUTHORIZATION');
+    startApiSession();
+    $token = $_SERVER['HTTP_AUTHORIZATION'] ?? $_SERVER['REDIRECT_HTTP_AUTHORIZATION'] ?? '';
+    $token = preg_replace('/^Bearer +/i', '', trim($token));
+    $decoded = $_SESSION['api_tokens'][$token] ?? null;
+    if (!$decoded && !empty($_SESSION['admin_logged_in']) && !$token) {
+        $decoded = ['role' => 'admin', 'user_id' => $_SESSION['admin_id']];
     }
-    
-    // Method 1b: Try REDIRECT_HTTP_AUTHORIZATION (Apache sometimes uses this)
-    if (!$token && isset($_SERVER['REDIRECT_HTTP_AUTHORIZATION'])) {
-        $token = trim($_SERVER['REDIRECT_HTTP_AUTHORIZATION']);
-        error_log('DEBUG: Found token in REDIRECT_HTTP_AUTHORIZATION');
+    if (!$decoded && !empty($_SESSION['cashier_logged_in']) && !$token) {
+        $decoded = ['role' => 'cashier', 'user_id' => $_SESSION['cashier_id']];
     }
-    
-    // Method 2: Try getallheaders() with case-insensitive search
-    if (!$token) {
-        $headers = getallheaders();
-        if ($headers) {
-            error_log('DEBUG: getallheaders() returned: ' . json_encode(array_keys($headers)));
-            // Search case-insensitively
-            foreach ($headers as $key => $value) {
-                if (strtolower($key) === 'authorization') {
-                    $token = trim($value);
-                    error_log('DEBUG: Found token in getallheaders()');
-                    break;
-                }
-            }
-        }
-    }
-    
-    // Method 3: Try from request body (for PUT requests) - check _token field
-    // Note: We can't read php://input here as it will be consumed. 
-    // Instead, we'll check if the endpoint passes it to us via a global or we'll handle it in the endpoint itself.
-    // For now, skip this method to avoid consuming the input stream
-    
-    // Method 4: Try from request parameters (GET/POST)
-    if (!$token) {
-        $token = $_GET['token'] ?? $_POST['token'] ?? null;
-        if ($token) {
-            $token = trim($token);
-            error_log('DEBUG: Found token in request parameters');
-        }
-    }
-    
-    // Method 5: Try from cookie
-    if (!$token) {
-        $token = $_COOKIE['auth_token'] ?? null;
-        if ($token) {
-            $token = trim($token);
-            error_log('DEBUG: Found token in cookie');
-        }
-    }
-    
-    if (!$token) {
-        error_log('DEBUG: No token found in any location');
-        return null;
-    }
-    
-    // Remove "Bearer " prefix if present
-    if (strpos($token, 'Bearer ') === 0) {
-        $token = trim(substr($token, 7));
-    }
-    
-    // Final trim to ensure no whitespace
-    $token = trim($token);
-    
-    if (empty($token)) {
-        error_log('DEBUG: Token is empty after trimming');
-        return null;
-    }
-    
-    error_log('DEBUG: Token found: ' . substr($token, 0, 20) . '...');
-    
-    // Decode token (simple base64 for now, in production use JWT)
+    if (!$decoded) return null;
     try {
-        $decoded = json_decode(base64_decode($token), true);
         if (isset($decoded['user_id']) && isset($decoded['role'])) {
             $database = new Database();
             $db = $database->getConnection();
@@ -108,7 +42,7 @@ function getAuthUser() {
             
             // Check cashiers table if role is 'cashier'
             if ($decoded['role'] === 'cashier') {
-                $query = "SELECT cashier_id, email, firstname, lastname, branch_id, is_active FROM cashiers WHERE cashier_id = :cashier_id";
+                $query = "SELECT cashier_id, email, firstname, lastname, branch_id, is_active FROM cashiers WHERE is_active = 1 AND cashier_id = :cashier_id";
                 $stmt = $db->prepare($query);
                 $stmt->bindParam(':cashier_id', $decoded['user_id']);
                 $stmt->execute();
@@ -129,7 +63,7 @@ function getAuthUser() {
                 }
             } else {
                 // Check users table for other roles
-                $query = "SELECT user_id, firstname, lastname, username, email, role, phone, address FROM users WHERE user_id = :user_id";
+                $query = "SELECT user_id, firstname, lastname, username, email, role, phone, address FROM users WHERE is_active = 1 AND user_id = :user_id";
                 $stmt = $db->prepare($query);
                 $stmt->bindParam(':user_id', $decoded['user_id']);
                 $stmt->execute();
@@ -145,7 +79,7 @@ function getAuthUser() {
                 }
             }
             
-            return $user;
+            return $user && $user['role'] === $decoded['role'] ? $user : null;
         }
     } catch (Exception $e) {
         error_log('Error in getAuthUser: ' . $e->getMessage());
@@ -153,6 +87,14 @@ function getAuthUser() {
     }
     
     return null;
+}
+
+function cashierBranchName(): string {
+    return match ($_SESSION['cashier_branch'] ?? '') {
+        'fairview' => 'SM Fairview',
+        'sjdm' => 'SM San Jose del Monte',
+        default => ''
+    };
 }
 
 function requireAuth($requiredRole = null) {
@@ -170,5 +112,11 @@ function requireAuth($requiredRole = null) {
 }
 
 function generateToken($userId, $role) {
-    return base64_encode(json_encode(['user_id' => $userId, 'role' => $role]));
+    startApiSession();
+    $token = bin2hex(random_bytes(32));
+    foreach ($_SESSION['api_tokens'] ?? [] as $old => $identity) {
+        if ($identity['role'] === $role) unset($_SESSION['api_tokens'][$old]);
+    }
+    $_SESSION['api_tokens'][$token] = ['user_id' => (int)$userId, 'role' => $role];
+    return $token;
 }

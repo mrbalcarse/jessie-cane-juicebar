@@ -119,17 +119,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $usedStmt->execute();
             $usedStmt->close();
 
-            @session_start();
+            if (session_status() !== PHP_SESSION_ACTIVE) session_start();
+            session_regenerate_id(true);
             $_SESSION['cashier_logged_in'] = true;
             $_SESSION['cashier_id'] = (int)$cashier['cashier_id'];
             $_SESSION['cashier_email'] = $cashier['email'];
             $_SESSION['cashier_branch'] = $request['branch'];
             $_SESSION['cashier_role'] = 'cashier';
 
-            $token = base64_encode(json_encode([
-                'user_id' => (int)$cashier['cashier_id'],
-                'role' => 'cashier'
-            ]));
+            require_once __DIR__ . '/../../api/utils/auth-helpers.php';
+            $token = generateToken($cashier['cashier_id'], 'cashier');
 
             ob_clean();
             echo json_encode([

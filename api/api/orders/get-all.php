@@ -21,34 +21,20 @@ $status = $_GET['status'] ?? null;
 $user_id = $_GET['user_id'] ?? null;
 $order_type = $_GET['order_type'] ?? null;
 
-// Some databases in this project do not yet have users.google_id.
-// Build the SELECT safely so this endpoint does not crash.
-$hasGoogleIdColumn = false;
-try {
-    $columnCheck = $db->prepare("
-        SELECT COUNT(*)
-        FROM information_schema.COLUMNS
-        WHERE TABLE_SCHEMA = DATABASE()
-          AND TABLE_NAME = 'users'
-          AND COLUMN_NAME = 'google_id'
-    ");
-    $columnCheck->execute();
-    $hasGoogleIdColumn = ((int)$columnCheck->fetchColumn()) > 0;
-} catch (Exception $e) {
-    $hasGoogleIdColumn = false;
+$actor = requireAuth();
+if ($actor['role'] === 'customer') {
+    $user_id = $actor['user_id'];
+} elseif ($actor['role'] === 'cashier') {
+    $branch = cashierBranchName();
+    if (!$branch) sendError('Please sign in again.', 403);
 }
-
-$googleIdSelect = $hasGoogleIdColumn ? "MAX(u.google_id) as google_id" : "NULL as google_id";
-
-$query = "SELECT o.*, 
-          {$googleIdSelect},
+$query = "SELECT o.*,
           GROUP_CONCAT(
               CONCAT(oi.product_name, ' (', oi.size, ') x', oi.quantity) 
               SEPARATOR ', '
           ) as items_summary
           FROM orders o
-          LEFT JOIN order_items oi ON o.id = oi.order_id
-          LEFT JOIN users u ON o.user_id = u.user_id";
+          LEFT JOIN order_items oi ON o.id = oi.order_id";
 
 $conditions = [];
 $params = [];
@@ -63,47 +49,9 @@ if ($status) {
     $params[':status'] = $status;
 }
 
-// Get customer email/username from query params for fallback matching
-$customer_email = $_GET['customer_email'] ?? null;
-$customer_username = $_GET['customer_username'] ?? null;
-
 if ($user_id) {
-    $userConditions = [];
-    $userConditions[] = "o.user_id = :user_id";
-    $params[':user_id'] = intval($user_id);
-    
-    // Also match by email/username as fallback if provided (for cases where user_id might be NULL)
-    if ($customer_email) {
-        $userConditions[] = "(o.customer_email = :customer_email)";
-        $params[':customer_email'] = $customer_email;
-    }
-    if ($customer_username) {
-        $userConditions[] = "(o.customer_username = :customer_username)";
-        $params[':customer_username'] = $customer_username;
-    }
-    
-    // Use OR logic for user matching (match by user_id OR email OR username)
-    if (count($userConditions) > 1) {
-        $conditions[] = "(" . implode(" OR ", $userConditions) . ")";
-    } else {
-        $conditions[] = $userConditions[0];
-    }
-} else if ($customer_email || $customer_username) {
-    // If no user_id but email/username provided, match by those
-    $userConditions = [];
-    if ($customer_email) {
-        $userConditions[] = "o.customer_email = :customer_email";
-        $params[':customer_email'] = $customer_email;
-    }
-    if ($customer_username) {
-        $userConditions[] = "o.customer_username = :customer_username";
-        $params[':customer_username'] = $customer_username;
-    }
-    if (count($userConditions) > 1) {
-        $conditions[] = "(" . implode(" OR ", $userConditions) . ")";
-    } else {
-        $conditions[] = $userConditions[0];
-    }
+    $conditions[] = 'o.user_id = :user_id';
+    $params[':user_id'] = (int)$user_id;
 }
 
 if ($order_type) {

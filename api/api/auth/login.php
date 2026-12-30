@@ -29,7 +29,7 @@ $role = $data['role'] ?? null; // Optional role filter for admin/cashier login
 $database = new Database();
 $db = $database->getConnection();
 
-$query = "SELECT user_id, firstname, lastname, username, email, password, role, phone, address FROM users WHERE (email = :email OR username = :username)";
+$query = "SELECT user_id, firstname, lastname, username, email, password, role, phone, address FROM users WHERE is_active = 1 AND role = 'customer' AND (email = :email OR username = :username)";
 $params = [
     ':email' => $email,
     ':username' => $email
@@ -68,6 +68,8 @@ $userData = [
     'address' => $user['address'] ?? ''
 ];
 
+startApiSession();
+session_regenerate_id(true);
 $token = generateToken($userData['user_id'], $userData['role']);
 
 sendResponse(true, 'Login successful', [

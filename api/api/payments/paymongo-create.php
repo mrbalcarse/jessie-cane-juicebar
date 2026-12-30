@@ -1,203 +1,61 @@
 <?php
-header('Access-Control-Allow-Origin: *');
-header('Access-Control-Allow-Methods: POST, OPTIONS');
-header('Access-Control-Allow-Headers: Content-Type, Authorization');
-
-if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
-    http_response_code(200);
-    exit;
-}
-
 require_once __DIR__ . '/../../config/database.php';
 require_once __DIR__ . '/../../utils/response.php';
 require_once __DIR__ . '/../../config.php';
-if (!PAYMONGO_SECRET_KEY) sendError('Payment service not configured.', 503);
-
-if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-    sendError('Method not allowed', 405);
+header('Cache-Control: private, no-store');
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') sendError('Method not allowed', 405);
+if (!str_starts_with(PAYMONGO_SECRET_KEY, 'sk_test_') || !PAYMONGO_WEBHOOK_SECRET) {
+    sendError('PayMongo test checkout is not configured.', 503);
 }
 
+session_start();
 $data = json_decode(file_get_contents('php://input'), true);
+$id = (int) ($data['order_id'] ?? 0);
+if (empty($_SESSION['checkout_orders'][$id])) sendError('Order not available in this session.', 403);
+$db = (new Database())->getConnection();
+$query = $db->prepare("SELECT order_id, total FROM orders WHERE id = ? AND payment_method = 'paymongo'
+    AND payment_status = 'Pending' AND order_status = 'Pending'");
+$query->execute([$id]);
+$order = $query->fetch();
+if (!$order) sendError('This order is no longer awaiting checkout.', 409);
+$ref = $order['order_id'];
+$amount = (int) round($order['total'] * 100);
+$methods = array_values(array_intersect(explode(',', demoSetting('PAYMONGO_METHODS') ?: 'card,gcash'),
+    ['card', 'gcash', 'paymaya', 'grab_pay', 'qrph']));
+if (!$methods || $amount <= 0) sendError('Check test payment settings.', 503);
 
-if (!isset($data['order_id']) || !isset($data['amount'])) {
-    sendError('Order ID and amount are required');
-}
-
-$orderDbId = intval($data['order_id']);
-$amount = floatval($data['amount']);
-
-$database = new Database();
-$db = $database->getConnection();
-
-// Get order details
-$query = "SELECT * FROM orders WHERE id = :order_id";
-$stmt = $db->prepare($query);
-$stmt->bindParam(':order_id', $orderDbId);
-$stmt->execute();
-$order = $stmt->fetch(PDO::FETCH_ASSOC);
-
-if (!$order) {
-    sendError('Order not found');
-}
-
-// Build success and failure URLs
-$protocol = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
-
-// Dynamically detect project base path from REQUEST_URI (e.g., /project-mainn/api/api/payments/...)
-$requestUri = $_SERVER['REQUEST_URI'] ?? '';
-$projectBase = explode("/api/", $requestUri, 2)[0];
-
-$baseUrl = $protocol . '://' . $_SERVER['HTTP_HOST'] . $projectBase;
-$successUrl = $baseUrl . '/public/customer/thank-you.php?order=' . urlencode($order['order_id']);
-$cancelUrl = $baseUrl . '/public/customer/drinks.php?payment=cancelled';
-
-// Convert amount to cents (PayMongo uses smallest currency unit)
-$amountInCents = intval($amount * 100);
-
-// Step 1: Create Payment Intent
-$paymentIntentData = [
-    'data' => [
-        'attributes' => [
-            'amount' => $amountInCents,
-            'payment_method_allowed' => [
-                'paymaya',
-                'gcash',
-                'grab_pay',
-                'card'
-            ],
-            'currency' => 'PHP',
-            'description' => 'Jessie Cane Juice Bar - Order ' . $order['order_id'],
-            'statement_descriptor' => 'JESSIE CANE',
-            'metadata' => [
-                'order_id' => $order['order_id'],
-                'order_db_id' => $orderDbId,
-                'customer_name' => $order['customer_name'],
-                'branch' => $order['branch']
-            ]
-        ]
-    ]
+$attributes = [
+    'line_items' => [[
+        'name' => 'Jessie Cane school demo ' . $ref,
+        'amount' => $amount, 'currency' => 'PHP', 'quantity' => 1
+    ]],
+    'reference_number' => $ref,
+    'payment_method_types' => $methods,
+    'success_url' => FRONTEND_DOMAIN . '/thank-you.php?order=' . rawurlencode($ref),
+    'cancel_url' => FRONTEND_DOMAIN . '/drinks.php?checkout=cancelled'
 ];
-
-// Create Payment Intent
-$ch = curl_init();
-curl_setopt($ch, CURLOPT_URL, PAYMONGO_API_URL . '/payment_intents');
-curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-curl_setopt($ch, CURLOPT_POST, true);
-curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($paymentIntentData));
-curl_setopt($ch, CURLOPT_USERPWD, PAYMONGO_SECRET_KEY . ':');
-curl_setopt($ch, CURLOPT_HTTPHEADER, [
-    'Content-Type: application/json',
-    'Accept: application/json'
-]);
-
-$response = curl_exec($ch);
-$httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-$curlError = curl_error($ch);
-curl_close($ch);
-
-if ($httpCode !== 200 && $httpCode !== 201) {
-    $errorResponse = json_decode($response, true);
-    $errorMsg = $errorResponse['errors'][0]['detail'] ?? 'Unknown error';
-    sendError('Failed to create payment intent: ' . $errorMsg, 500);
-}
-
-$paymentIntentResponse = json_decode($response, true);
-
-if (!isset($paymentIntentResponse['data']['id'])) {
-    sendError('Invalid response from PayMongo', 500);
-}
-
-$paymentIntentId = $paymentIntentResponse['data']['id'];
-$clientKey = $paymentIntentResponse['data']['attributes']['client_key'];
-
-// Step 2: Create Payment Link (for QR code and redirect)
-$paymentLinkData = [
-    'data' => [
-        'attributes' => [
-            'amount' => $amountInCents,
-            'currency' => 'PHP',
-            'description' => 'Jessie Cane Juice Bar - Order ' . $order['order_id'],
-            'remarks' => 'Order ' . $order['order_id'],
-            'metadata' => [
-                'order_id' => $order['order_id'],
-                'order_db_id' => $orderDbId,
-                'customer_name' => $order['customer_name'],
-                'branch' => $order['branch']
-            ]
-        ]
-    ]
-];
-
-$ch = curl_init();
-curl_setopt($ch, CURLOPT_URL, PAYMONGO_API_URL . '/links');
-curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-curl_setopt($ch, CURLOPT_POST, true);
-curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($paymentLinkData));
-curl_setopt($ch, CURLOPT_USERPWD, PAYMONGO_SECRET_KEY . ':');
-curl_setopt($ch, CURLOPT_HTTPHEADER, [
-    'Content-Type: application/json',
-    'Accept: application/json'
-]);
-
-$linkResponse = curl_exec($ch);
-$linkHttpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-$linkCurlError = curl_error($ch);
-curl_close($ch);
-
-if ($linkHttpCode === 200 || $linkHttpCode === 201) {
-    $linkData = json_decode($linkResponse, true);
-    $paymentLinkId = $linkData['data']['id'] ?? null;
-    $checkoutUrl = $linkData['data']['attributes']['checkout_url'] ?? null;
-    
-    if (!$checkoutUrl) {
-        error_log('PayMongo: Payment link created but no checkout_url in response: ' . json_encode($linkData));
-        sendError('Payment link created but checkout URL is missing', 500);
-    }
-} else {
-    $linkErrorData = json_decode($linkResponse, true);
-    $linkErrorMsg = $linkErrorData['errors'][0]['detail'] ?? ($linkCurlError ?: 'Unknown error');
-    error_log('PayMongo: Failed to create payment link. HTTP Code: ' . $linkHttpCode . ', Error: ' . $linkErrorMsg);
-    sendError('Failed to create payment link: ' . $linkErrorMsg, $linkHttpCode);
-}
-
-// Save payment record to database
 try {
-    // Check if payments table exists
-    $checkTable = $db->query("SHOW TABLES LIKE 'payments'");
-    if ($checkTable && $checkTable->rowCount() > 0) {
-        $query = "INSERT INTO payments (order_id, paymongo_intent_id, paymongo_link_id, amount, status, metadata, created_at) 
-                  VALUES (:order_id, :intent_id, :link_id, :amount, 'Pending', :metadata, NOW())
-                  ON DUPLICATE KEY UPDATE 
-                  paymongo_intent_id = VALUES(paymongo_intent_id),
-                  paymongo_link_id = VALUES(paymongo_link_id),
-                  metadata = VALUES(metadata)";
-        $stmt = $db->prepare($query);
-        $stmt->bindParam(':order_id', $orderDbId);
-        $stmt->bindParam(':intent_id', $paymentIntentId);
-        $stmt->bindParam(':link_id', $paymentLinkId);
-        $stmt->bindParam(':amount', $amount);
-        $metadata = json_encode([
-            'payment_intent' => $paymentIntentResponse,
-            'payment_link' => $linkData ?? null
-        ]);
-        $stmt->bindParam(':metadata', $metadata);
-        $stmt->execute();
+    $curl = curl_init(PAYMONGO_API_URL . '/checkout_sessions');
+    curl_setopt_array($curl, [
+        CURLOPT_POSTFIELDS => json_encode(['data' => ['attributes' => $attributes]]),
+        CURLOPT_RETURNTRANSFER => true, CURLOPT_CONNECTTIMEOUT => 5, CURLOPT_TIMEOUT => 18,
+        CURLOPT_USERPWD => PAYMONGO_SECRET_KEY . ':',
+        CURLOPT_HTTPHEADER => ['Content-Type: application/json', 'Accept: application/json',
+            'Idempotency-Key: ' . hash('sha256', BASE_URL . '/' . $ref . '/' . $id)]
+    ]);
+    $response = curl_exec($curl);
+    $session = json_decode($response ?: '', true)['data'] ?? [];
+    $link = $session['attributes']['checkout_url'] ?? '';
+    if (!in_array(curl_getinfo($curl, CURLINFO_HTTP_CODE), [200,201], true)
+        || ($session['attributes']['livemode'] ?? null) !== false || empty($session['id'])
+        || parse_url($link, PHP_URL_SCHEME) !== 'https' || parse_url($link, PHP_URL_HOST) !== 'checkout.paymongo.com') {
+        sendError('PayMongo test checkout is unavailable.', 502);
     }
-} catch (Exception $e) {
-    // Table might not exist, continue anyway
-    error_log('Payments table not found or error: ' . $e->getMessage());
+    // Reuse the existing hosted-link column for the checkout session ID.
+    $save = $db->prepare("INSERT INTO payments (order_id,paymongo_link_id,amount,status) VALUES (?,?,?,'Pending')");
+    $save->execute([$id, $session['id'], $order['total']]);
+    unset($_SESSION['checkout_orders'][$id]);
+    sendResponse(true, 'Test checkout ready', ['checkout_url' => $link, 'order_id' => $ref, 'amount' => $order['total']]);
+} catch (Throwable $e) {
+    sendError('Unable to start test checkout.', 502);
 }
-
-// Return payment information
-sendResponse(true, 'PayMongo payment created successfully', [
-    'payment_intent_id' => $paymentIntentId,
-    'client_key' => $clientKey,
-    'checkout_url' => $checkoutUrl,
-    'payment_url' => $checkoutUrl, // Alias for compatibility
-    'public_key' => PAYMONGO_PUBLIC_KEY,
-    'amount' => $amount,
-    'order_id' => $order['order_id'],
-    'payment_methods' => ['gcash', 'paymaya', 'grab_pay', 'card']
-]);
-?>
-

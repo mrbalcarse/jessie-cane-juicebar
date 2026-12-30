@@ -45,10 +45,13 @@ if ($id) {
 $stmt->execute();
 $order = $stmt->fetch();
 
-if (!$order) {
+if (!$order || ($user['role'] === 'cashier' && $order['branch'] !== cashierBranchName())) {
     sendError('Order not found', 404);
 }
 
+if ($order['payment_method'] === 'paymongo' && $payment_status && $order['payment_status'] !== $payment_status) {
+    sendError('Only PayMongo can confirm the test payment.', 409);
+}
 // Build update query - use the actual database ID for the update
 $updateFields = [];
 $dbId = $order['id']; // Use the numeric ID from the database

@@ -40,6 +40,33 @@ $isGuest = !$userId || $userId === 0 ? 1 : 0;
 $database = new Database();
 $db = $database->getConnection();
 
+startApiSession();
+if (strtolower($paymentMethod) === 'paymongo') {
+    $paymentMethod = 'paymongo';
+    if ($userId) {
+        $customer = requireAuth('customer');
+        if ((int)$customer['user_id'] !== $userId) sendError('Please sign in again.', 403);
+    }
+    if (!is_array($items) || !$items || !in_array($branch, ['SM Fairview', 'SM San Jose del Monte'], true)) {
+        sendError('Please check your branch and cart.');
+    }
+    $find = $db->prepare('SELECT price_regular, price_tall FROM products WHERE product_name=? AND is_available=1');
+    $sum = 0;
+    foreach ($items as $index => $item) {
+        $qty = filter_var($item['qty'] ?? $item['quantity'] ?? 0, FILTER_VALIDATE_INT);
+        $size = $item['size'] ?? 'Regular';
+        $find->execute([$item['name'] ?? $item['product_name'] ?? '']);
+        $product = $find->fetch();
+        if (!$product || $qty < 1 || !in_array($size, ['Regular', 'Tall'], true)) sendError('Please check your cart.');
+        $price = (float)$product[$size === 'Regular' ? 'price_regular' : 'price_tall'];
+        if (($item['special'] ?? '') === 'No Ice') $price += 20;
+        $items[$index]['price'] = $price;
+        $sum += (int)round($price * 100) * $qty;
+    }
+    if ($sum < 1 || $sum !== (int)round($total * 100)) sendError('Prices changed. Refresh the menu before ordering.', 409);
+    $subtotal = $total = $sum / 100;
+    $tax = 0;
+}
 try {
     $db->beginTransaction();
     
@@ -99,6 +126,7 @@ try {
     }
     
     $db->commit();
+    if ($paymentMethod === 'paymongo') $_SESSION['checkout_orders'][$orderDbId] = true;
     
     sendResponse(true, 'Order created successfully', [
         'order_id' => $orderId,
@@ -108,5 +136,5 @@ try {
     
 } catch (Exception $e) {
     $db->rollBack();
-    sendError('Failed to create order: ' . $e->getMessage());
+    sendError('Could not save order. Please try again.', 500);
 }

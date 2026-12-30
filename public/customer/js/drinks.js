@@ -1530,7 +1530,7 @@ function updateModalPrice() {
     function showPaymentPending(orderId) {
         showPopup('warning', {
             title: 'Payment pending',
-            message: 'Order ' + orderId + ' was saved, but the payment link is unavailable. Please give this order number to the cashier before placing another order.'
+            message: 'Order ' + orderId + ' was saved, but the payment link is unavailable. This is a school demo. No payment was taken.'
         });
     }
 
@@ -1540,7 +1540,7 @@ function updateModalPrice() {
 
         showPopup('success', {
             title: 'Order Confirmation',
-            message: currentUser && currentUser.name ? `Confirm your details and place the order:` : `Please enter your details to complete your order:`,
+            message: currentUser && currentUser.name ? `School demo. Use fictional order details.` : `School demo. Enter fictional details to try ordering.`,
             actions: [
                 {
                     text: 'Cancel',
@@ -1722,7 +1722,7 @@ function updateModalPrice() {
                                style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
                     </div>
                     <div style="margin-bottom: 10px;color:#234;">
-                        <strong>Payment Method:</strong> PayMongo (GCash/PayMaya/Grab Pay/Card)
+                        <strong>Payment Method:</strong> PayMongo test mode. No real charges or pickup.
                     </div>
                     <div style="margin-bottom: 10px;">
                         <label style="display: block; margin-bottom: 5px; font-weight: bold;">Select Branch *</label>

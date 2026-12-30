@@ -24,7 +24,7 @@ if (empty($email_or_username) || empty($password)) {
 
 try {
   // Check if user exists by email or username
-  $stmt = $conn->prepare("SELECT * FROM users WHERE email = ? OR username = ?");
+  $stmt = $conn->prepare("SELECT * FROM users WHERE role = 'customer' AND is_active=1 AND (email = ? OR username = ?)");
   $stmt->bind_param("ss", $email_or_username, $email_or_username);
   $stmt->execute();
   $result = $stmt->get_result();
@@ -38,8 +38,9 @@ try {
 
   // Verify password
   if (password_verify($password, $user['password'])) {
-    // Optional: start a session
-    session_start();
+    require_once __DIR__ . '/../api/utils/auth-helpers.php';
+    startApiSession();
+    session_regenerate_id(true);
     $_SESSION['user_id'] = $user['user_id'];
     $_SESSION['username'] = $user['username'];
     $_SESSION['role'] = $user['role'];
@@ -47,6 +48,7 @@ try {
     echo json_encode([
       'success' => true,
       'message' => 'Login successful!',
+      'token' => generateToken($user['user_id'], 'customer'),
       'user' => [
         'id' => $user['user_id'],
         'user_id' => $user['user_id'],

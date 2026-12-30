@@ -1,147 +1,62 @@
 <?php
-header('Access-Control-Allow-Origin: *');
-header('Access-Control-Allow-Methods: POST');
-header('Content-Type: application/json');
-
 require_once __DIR__ . '/../../config/database.php';
+require_once __DIR__ . '/../../utils/response.php';
 require_once __DIR__ . '/../../config.php';
-
-if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-    http_response_code(405);
-    echo json_encode(['error' => 'Method not allowed']);
-    exit;
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') sendError('Method not allowed', 405);
+if (!str_starts_with(PAYMONGO_SECRET_KEY, 'sk_test_') || !PAYMONGO_WEBHOOK_SECRET) {
+    sendError('Test payments unavailable.', 503);
 }
-
-// Do not accept events until provider signature verification is implemented.
-http_response_code(503);
-echo json_encode(['error' => 'Webhook disabled pending signature verification.']);
-exit;
-
-// Get raw request body
-$payload = file_get_contents('php://input');
-$headers = getallheaders();
-
-// Verify webhook signature (PayMongo sends signature in headers)
-$signature = $headers['Paymongo-Signature'] ?? '';
-
-// For production, verify the signature
-// For now, we'll log and process (you should implement signature verification)
-if (!empty(PAYMONGO_WEBHOOK_SECRET) && $signature) {
-    // TODO: Implement signature verification
-    // $expectedSignature = hash_hmac('sha256', $payload, PAYMONGO_WEBHOOK_SECRET);
-    // if (!hash_equals($expectedSignature, $signature)) {
-    //     http_response_code(401);
-    //     echo json_encode(['error' => 'Invalid signature']);
-    //     exit;
-    // }
+$raw = file_get_contents('php://input');
+$parts = [];
+foreach (explode(',', $_SERVER['HTTP_PAYMONGO_SIGNATURE'] ?? '') as $part) {
+    [$key, $value] = array_pad(explode('=', trim($part), 2), 2, '');
+    $parts[$key] = $value;
 }
-
-$data = json_decode($payload, true);
-
-if (!$data || !isset($data['data'])) {
-    http_response_code(400);
-    echo json_encode(['error' => 'Invalid payload']);
-    exit;
+$t = $parts['t'] ?? '';
+if (!ctype_digit($t) || abs(time() - (int)$t) > 300 ||
+    !hash_equals(hash_hmac('sha256', $t . '.' . $raw, PAYMONGO_WEBHOOK_SECRET), $parts['te'] ?? '')) {
+    sendError('Unverified notification.', 401);
 }
-
-$event = $data['data'];
-$eventType = $event['type'] ?? '';
-$attributes = $event['attributes'] ?? [];
-
-// Log webhook for debugging
-error_log('PayMongo Webhook: ' . $eventType . ' - ' . json_encode($data));
-
-$database = new Database();
-$db = $database->getConnection();
-
+$payload = json_decode($raw, true);
+$event = $payload['data']['attributes'] ?? $payload['data'] ?? [];
+if (($event['livemode'] ?? null) !== false) sendError('Test events only.', 400);
+if (($event['type'] ?? '') !== 'checkout_session.payment.paid') sendResponse(true, 'Ignored');
+$session = $event['data'] ?? [];
+$details = $session['attributes'] ?? [];
+if (empty($session['id']) || empty($details['reference_number']) || ($details['livemode'] ?? false) !== false) {
+    sendError('Invalid checkout session.', 400);
+}
+$db = (new Database())->getConnection();
 try {
-    // Handle different event types
-    switch ($eventType) {
-        case 'payment_intent.succeeded':
-        case 'payment.paid':
-            // Payment was successful
-            $paymentIntentId = $event['id'] ?? null;
-            $metadata = $attributes['metadata'] ?? [];
-            $orderId = $metadata['order_id'] ?? null;
-            $orderDbId = $metadata['order_db_id'] ?? null;
-            
-            // If metadata doesn't have order_db_id, try to find it from payment_intent_id
-            if (!$orderDbId && $paymentIntentId) {
-                $query = "SELECT order_id FROM payments WHERE paymongo_intent_id = :intent_id LIMIT 1";
-                $stmt = $db->prepare($query);
-                $stmt->bindParam(':intent_id', $paymentIntentId);
-                $stmt->execute();
-                $payment = $stmt->fetch(PDO::FETCH_ASSOC);
-                if ($payment) {
-                    $orderDbId = $payment['order_id'];
-                }
-            }
-            
-            if ($orderDbId) {
-                $db->beginTransaction();
-                
-                // Update order payment status to 'Paid' for all online GCash orders
-                $query = "UPDATE orders SET payment_status = 'Paid', order_status = 'Approved' WHERE id = :order_id";
-                $stmt = $db->prepare($query);
-                $stmt->bindParam(':order_id', $orderDbId);
-                $stmt->execute();
-                
-                // Update payments table if it exists
-                try {
-                    $checkTable = $db->query("SHOW TABLES LIKE 'payments'");
-                    if ($checkTable && $checkTable->rowCount() > 0) {
-                        $query = "UPDATE payments SET status = 'Paid', updated_at = NOW() WHERE order_id = :order_id";
-                        $stmt = $db->prepare($query);
-                        $stmt->bindParam(':order_id', $orderDbId);
-                        $stmt->execute();
-                    }
-                } catch (Exception $e) {
-                    error_log('Error updating payments table: ' . $e->getMessage());
-                }
-                
-                $db->commit();
-                error_log("PayMongo payment updated: Intent {$paymentIntentId}, Order {$orderDbId}");
-            }
-            break;
-            
-        case 'payment_intent.payment_failed':
-        case 'payment.failed':
-            // Payment failed
-            $metadata = $attributes['metadata'] ?? [];
-            $orderDbId = $metadata['order_db_id'] ?? null;
-            
-            if ($orderDbId) {
-                $query = "UPDATE orders SET payment_status = 'Failed' WHERE id = :order_id";
-                $stmt = $db->prepare($query);
-                $stmt->bindParam(':order_id', $orderDbId);
-                $stmt->execute();
-            }
-            break;
-            
-        case 'payment_intent.awaiting_payment_method':
-            // Payment is awaiting payment method
-            $metadata = $attributes['metadata'] ?? [];
-            $orderDbId = $metadata['order_db_id'] ?? null;
-            
-            if ($orderDbId) {
-                $query = "UPDATE orders SET payment_status = 'Pending' WHERE id = :order_id";
-                $stmt = $db->prepare($query);
-                $stmt->bindParam(':order_id', $orderDbId);
-                $stmt->execute();
-            }
-            break;
-    }
-    
-    http_response_code(200);
-    echo json_encode(['success' => true, 'message' => 'Webhook processed']);
-    
-} catch (Exception $e) {
-    if ($db->inTransaction()) {
+    $db->beginTransaction();
+    $lookup = $db->prepare("SELECT o.id, o.total, o.order_status, p.amount, p.status FROM orders o
+        JOIN payments p ON p.order_id=o.id WHERE o.order_id=? AND p.paymongo_link_id=?
+        AND o.payment_method='paymongo' FOR UPDATE");
+    $lookup->execute([$details['reference_number'], $session['id']]);
+    $order = $lookup->fetch();
+    if (!$order || $order['status'] === 'Paid' || $order['order_status'] !== 'Pending') {
         $db->rollBack();
+        sendResponse(true, 'No pending match');
     }
-    error_log('PayMongo Webhook Error: ' . $e->getMessage());
-    http_response_code(500);
-    echo json_encode(['error' => 'Internal server error']);
+    $expected = (int)round($order['total'] * 100);
+    $matched = false;
+    foreach ($details['payments'] ?? [] as $payment) {
+        $paid = $payment['attributes'] ?? [];
+        if (($paid['currency'] ?? '') === 'PHP' && ($paid['status'] ?? '') === 'paid'
+            && ($paid['livemode'] ?? false) === false && ($paid['amount'] ?? null) === $expected
+            && $expected === (int)round($order['amount'] * 100)) $matched = true;
+    }
+    if (!$matched) {
+        $db->rollBack();
+        sendError('Payment mismatch.', 400);
+    }
+    $db->prepare("UPDATE payments SET status='Paid', paymongo_intent_id=? WHERE order_id=?")
+        ->execute([$details['payment_intent']['id'] ?? null, $order['id']]);
+    $db->prepare("UPDATE orders SET payment_status='Paid', order_status='Approved' WHERE id=?")
+        ->execute([$order['id']]);
+    $db->commit();
+    sendResponse(true, 'Test payment recorded');
+} catch (Throwable $e) {
+    if ($db->inTransaction()) $db->rollBack();
+    sendError('Unable to record test payment.', 500);
 }
-?>
-

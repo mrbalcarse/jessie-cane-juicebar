@@ -10,9 +10,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
 
 require_once __DIR__ . '/../../utils/response.php';
 
-// In a real implementation, you might want to invalidate the token on the server
-// For now, we'll just return success and let the frontend clear the token
-
+session_start();
+foreach ($_SESSION['api_tokens'] ?? [] as $token => $identity) {
+    if ($identity['role'] === 'customer') unset($_SESSION['api_tokens'][$token]);
+}
+unset($_SESSION['google_result'], $_SESSION['google_login']);
 sendResponse(true, 'Logout successful');
 ?>
 

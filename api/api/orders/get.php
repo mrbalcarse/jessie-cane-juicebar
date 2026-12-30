@@ -11,6 +11,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
 require_once __DIR__ . '/../../config/database.php';
 require_once __DIR__ . '/../../utils/response.php';
 
+require_once __DIR__ . '/../../utils/auth-helpers.php';
+$actor = requireAuth();
 $id = $_GET['id'] ?? null;
 $order_id = $_GET['order_id'] ?? null; // Order ID string (e.g., ORD-20240101-0001)
 
@@ -34,7 +36,8 @@ if ($id) {
 $stmt->execute();
 $order = $stmt->fetch();
 
-if (!$order) {
+if (!$order || ($actor['role'] === 'customer' && (int)$order['user_id'] !== (int)$actor['user_id'])
+    || ($actor['role'] === 'cashier' && $order['branch'] !== cashierBranchName())) {
     sendError('Order not found', 404);
 }
 

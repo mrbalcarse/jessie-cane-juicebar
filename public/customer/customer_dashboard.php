@@ -1,3 +1,12 @@
+<?php
+$googleResult = null;
+if (isset($_GET['auth'])) {
+    session_start();
+    header('Cache-Control: private, no-store');
+    if ($_GET['auth'] === 'success') $googleResult = $_SESSION['google_result'] ?? null;
+    unset($_SESSION['google_result']);
+}
+?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -15,93 +24,21 @@
   <script defer src="../../assets/js/header.js"></script>
   <script defer src="js/customer_dashboard.js"></script>
   <script>
-    // Handle Google auth callback and payment verification
+    // Consume the result once, before the deferred header script runs.
+    const googleResult = <?= json_encode($googleResult, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
+    if (googleResult) {
+      sessionStorage.setItem('currentUser', JSON.stringify(googleResult.user));
+      sessionStorage.setItem('token', googleResult.token);
+      sessionStorage.setItem('isLoggedIn', 'true');
+      history.replaceState({}, '', location.pathname);
+    } else if (new URLSearchParams(location.search).has('auth')) {
+      history.replaceState({}, '', location.pathname);
+      alert('Google sign-in did not finish. If you registered with a password, sign in with that instead.');
+    }
     document.addEventListener('DOMContentLoaded', function() {
       const urlParams = new URLSearchParams(window.location.search);
-      const authStatus = urlParams.get('auth');
-      const token = urlParams.get('token');
-      const errorMessage = urlParams.get('message');
       const paymentSuccess = urlParams.get('payment');
       const orderId = urlParams.get('order');
-      
-      console.log('Google OAuth Callback Handler:', {
-        authStatus: authStatus,
-        hasToken: !!token,
-        errorMessage: errorMessage,
-        fullURL: window.location.href
-      });
-      
-      if (authStatus === 'error') {
-        const message = errorMessage || 'Google authentication failed. Please try again or use email/password login.';
-        console.error('Google OAuth Error:', message);
-        alert(message);
-        window.history.replaceState({}, document.title, window.location.pathname);
-        return;
-      }
-      
-      if (authStatus === 'success' && token) {
-        try {
-          // Decode token to get user info
-          const tokenData = JSON.parse(atob(token));
-          console.log('Decoded token data:', tokenData);
-          
-          // Use the API base URL from api-helper.js (already set globally)
-          const apiBaseUrl = (typeof getAPIBaseURL === 'function') ? getAPIBaseURL() : (window.API_BASE_URL || new URL('../../api/api', location.href).href);
-          console.log('Using API base URL:', apiBaseUrl);
-          
-          // Fetch user details from backend
-          const profileUrl = apiBaseUrl + '/users/profile.php?user_id=' + tokenData.user_id;
-          console.log('Fetching user profile from:', profileUrl);
-          
-          fetch(profileUrl)
-            .then(response => {
-              console.log('Profile API response status:', response.status);
-              if (!response.ok) {
-                throw new Error('HTTP ' + response.status + ': ' + response.statusText);
-              }
-              return response.json();
-            })
-            .then(data => {
-              console.log('Profile API response data:', data);
-              if (data.success && data.data) {
-                const user = data.data;
-                sessionStorage.setItem('isLoggedIn', 'true');
-                sessionStorage.setItem('currentUser', JSON.stringify(user));
-                sessionStorage.setItem('token', token);
-                
-                // Show success message
-                alert('Welcome! Successfully logged in with Google.');
-                
-                // Clean URL and reload
-                window.history.replaceState({}, document.title, window.location.pathname);
-                window.location.reload();
-              } else {
-                throw new Error(data.message || 'Failed to fetch user data');
-              }
-            })
-            .catch(error => {
-              console.error('Google auth callback error:', error);
-              console.error('Error details:', {
-                message: error.message,
-                stack: error.stack,
-                profileUrl: profileUrl,
-                apiBaseUrl: apiBaseUrl,
-                userId: tokenData.user_id
-              });
-              alert('Failed to complete Google login: ' + error.message + '\n\nPlease check the browser console for more details.');
-              window.history.replaceState({}, document.title, window.location.pathname);
-            });
-        } catch (error) {
-          console.error('Token decode error:', error);
-          alert('Invalid authentication token. Please try logging in again.');
-          window.history.replaceState({}, document.title, window.location.pathname);
-        }
-      } else if (authStatus === 'error') {
-        const message = urlParams.get('message') || 'Google authentication failed. Please try again or use email/password login.';
-        alert(message);
-        window.history.replaceState({}, document.title, window.location.pathname);
-      }
-
       // Handle payment success verification
       if (paymentSuccess === 'success' && orderId) {
         (async function() {
@@ -487,50 +424,9 @@
           googleLoginBtn.addEventListener('click', async function(e) {
             e.preventDefault();
             try {
-              // Wait for AuthAPI to be available (api-helper.js loads with defer)
-              if (typeof window.AuthAPI === 'undefined' && typeof AuthAPI === 'undefined') {
-                // Wait a bit for the script to load
-                await new Promise(resolve => setTimeout(resolve, 500));
-              }
-              
-              const authAPI = window.AuthAPI || (typeof AuthAPI !== 'undefined' ? AuthAPI : null);
-              
-              if (authAPI && typeof authAPI.googleAuth === 'function') {
-                try {
-                  const result = await authAPI.googleAuth();
-                  // If result contains redirect_uri, log it for debugging
-                  if (result && result.data && result.data.redirect_uri) {
-                    console.log('Google OAuth Redirect URI:', result.data.redirect_uri);
-                    console.log('Add this exact URI to Google Cloud Console → OAuth 2.0 Client ID → Authorized redirect URIs');
-                  }
-                } catch (authError) {
-                  console.error('Google auth error:', authError);
-                  throw authError;
-                }
-              } else {
-                console.error('AuthAPI not available:', { windowAuthAPI: window.AuthAPI, AuthAPI: typeof AuthAPI });
-                alert('Google authentication is not available. Please refresh the page and try again.');
-              }
+              await AuthAPI.googleAuth();
             } catch (error) {
-              console.error('Google auth error:', error);
-              const errorMessage = error.message || 'Unknown error';
-              
-              // Check if it's a configuration error
-              let helpMessage = '';
-              if (errorMessage.includes('not configured') || errorMessage.includes('YOUR_GOOGLE')) {
-                helpMessage = '\n\nTo enable Google OAuth:\n' +
-                  '1. Get Google OAuth credentials from https://console.cloud.google.com/apis/credentials\n' +
-                  '2. Set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET in api/config.php\n' +
-                  '3. Add your redirect URI to Google Cloud Console\n' +
-                  '4. See GOOGLE-OAUTH-SETUP.md for detailed instructions';
-              } else {
-                helpMessage = '\n\nPlease check:\n' +
-                  '1. Google OAuth credentials are set in api/config.php\n' +
-                  '2. Redirect URI is added to Google Cloud Console\n' +
-                  '3. See GOOGLE-OAUTH-SETUP.md for setup instructions';
-              }
-              
-              alert('Failed to initiate Google login: ' + errorMessage + helpMessage);
+              alert('Google sign-in is currently unavailable. Please use email sign-in.');
             }
           });
         }
@@ -675,6 +571,7 @@
     if (data.success) {
       alert('Login successful!');
       sessionStorage.setItem('isLoggedIn', 'true');
+      sessionStorage.setItem('token', data.token);
       sessionStorage.setItem('currentUser', JSON.stringify(data.user));
       closeAuthModal();
       window.location.href = 'customer_dashboard.php';

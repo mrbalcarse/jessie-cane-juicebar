@@ -146,7 +146,6 @@ async function apiCall(endpoint, method = 'GET', data = null, requireAuth = fals
     const token = getAuthToken();
     if (token) {
         options.headers['Authorization'] = token;
-        console.log('🔑 Sending auth token:', token.substring(0, 20) + '...');
     } else {
         console.warn('⚠️ No auth token found for authenticated request');
     }
@@ -161,9 +160,7 @@ async function apiCall(endpoint, method = 'GET', data = null, requireAuth = fals
     
         console.log('🌐 API Call:', method, url);
         console.log('📍 Using API_BASE_URL:', baseUrl);
-        if (data) {
-            console.log('📦 API Request Data:', data);
-        }
+
     
     try {
         const response = await fetch(url, options);
@@ -190,23 +187,6 @@ async function apiCall(endpoint, method = 'GET', data = null, requireAuth = fals
                 result 
             });
             throw new Error(errorMsg);
-        }
-        
-        // Log response for Google OAuth debugging
-        if (endpoint.includes('google-auth')) {
-            console.log('✅ Google Auth Response:', result);
-            if (result.success && result.data) {
-                if (result.data.redirect_uri) {
-                    console.log('🔗 Redirect URI:', result.data.redirect_uri);
-                    console.log('📝 Add this exact URI to Google Cloud Console:');
-                    console.log('   1. Go to: https://console.cloud.google.com/apis/credentials');
-                    console.log('   2. Click your OAuth 2.0 Client ID');
-                    console.log('   3. Under "Authorized redirect URIs", add:', result.data.redirect_uri);
-                }
-                if (result.data.auth_url) {
-                    console.log('🔗 Auth URL generated successfully');
-                }
-            }
         }
         
         return result;
@@ -257,14 +237,6 @@ const AuthAPI = {
     googleAuth: async () => {
         const result = await apiCall('/auth/google-auth.php', 'GET');
         if (result.success && result.data.auth_url) {
-            // Log redirect URI for debugging
-            if (result.data.redirect_uri) {
-                console.log('🔗 Google OAuth Redirect URI:', result.data.redirect_uri);
-                console.log('📝 Add this exact URI to Google Cloud Console:');
-                console.log('   1. Go to: https://console.cloud.google.com/apis/credentials');
-                console.log('   2. Click your OAuth 2.0 Client ID');
-                console.log('   3. Under "Authorized redirect URIs", add:', result.data.redirect_uri);
-            }
             window.location.href = result.data.auth_url;
         } else {
             throw new Error(result.message || 'Failed to generate Google auth URL');

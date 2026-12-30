@@ -215,8 +215,8 @@
         <div class="qr-icon-wrapper">
           <i class="fa-solid fa-qrcode"></i>
         </div>
-        <h2>Scan QR Code to Pay</h2>
-        <p class="qr-subtitle">Scan this QR code with your GCash app to complete payment</p>
+        <h2>PayMongo test checkout</h2>
+        <p class="qr-subtitle">Open the test checkout below or scan with your camera. Use test details only.</p>
       </div>
       <div class="qr-modal-body">
         <div id="qrcode-container" class="qr-code-wrapper">
@@ -232,14 +232,14 @@
             <span class="qr-info-value" id="qr-amount">₱0.00</span>
           </div>
         </div>
-        <a id="qr-payment-link" href="#" target="_blank" class="qr-pay-button">
+        <a id="qr-payment-link" href="#" target="_blank" rel="noopener noreferrer" class="qr-pay-button">
           <i class="fa-solid fa-external-link"></i>
-          <span>Or Pay Online</span>
+          <span>Open test checkout</span>
         </a>
         <div id="qr-payment-status" style="display:none; margin-top:8px; padding:10px 14px; border-radius:8px; font-size:13px; text-align:center; width:100%;"></div>
         <div class="qr-info-box">
           <i class="fa-solid fa-info-circle"></i>
-          <p>Payment will be automatically verified. You can close this window after scanning.</p>
+          <p>No real charge or pickup. Leave this window open to see the test result.</p>
         </div>
       </div>
     </div>
