@@ -312,8 +312,9 @@ const PaymentsAPI = {
             amount: amount
         });
     },
-    createPayMongo: async (orderId, amount) => {
+    createPayMongo: async (orderId, amount, simulate = false) => {
         return apiCall('/payments/paymongo-create.php', 'POST', {
+            simulate,
             order_id: orderId,
             amount: amount
         });

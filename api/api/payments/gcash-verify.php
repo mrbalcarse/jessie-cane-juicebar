@@ -7,8 +7,8 @@ if ($_SERVER['REQUEST_METHOD'] !== 'GET') sendError('Method not allowed', 405);
 $ref = $_GET['order_id'] ?? '';
 if (!is_string($ref) || !$ref) sendError('Order ID required.');
 $db = (new Database())->getConnection();
-$stmt = $db->prepare("SELECT o.order_id, o.payment_status, p.status FROM payments p
-    JOIN orders o ON o.id=p.order_id WHERE o.order_id=? AND o.payment_method='paymongo'");
+$stmt = $db->prepare("SELECT o.order_id, o.payment_method, o.payment_status, p.status, p.amount FROM payments p
+    JOIN orders o ON o.id=p.order_id WHERE o.order_id=? AND o.payment_method IN ('paymongo','simulator')");
 $stmt->execute([$ref]);
 $result = $stmt->fetch();
 if (!$result) sendError('Payment not found.', 404);

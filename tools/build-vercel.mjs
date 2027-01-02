@@ -46,7 +46,7 @@ const html = hero + `
 <section id="features"><h2>One system, three portals</h2>
 <p>This public preview shows the menu. The private school demo connects both branches with PHP and MySQL.</p>
 <div class="links">
-<div><h3>Customer</h3><p>Sign in with email or Google, customize drinks, choose a branch and try PayMongo test checkout.</p></div>
+<div><h3>Customer</h3><p>Sign in with email or Google, customize drinks, choose a branch and try simulated checkout or PayMongo test mode when enabled.</p></div>
 <div><h3>Cashier</h3><p>Use a one-time code to sign in, manage branch orders and record walk-in sales.</p></div>
 <div><h3>Admin</h3><p>Approve cashier access, manage drinks and stock, review inquiries and compare branch sales.</p></div>
 </div></section>

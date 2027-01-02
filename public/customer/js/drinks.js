@@ -245,6 +245,43 @@ let _qrOrderId = null;
 let _qrPollingInterval = null;
 
 // Show PayMongo QR Code Modal
+function showSimulation(data) {
+    const modal = document.getElementById('simulation');
+    const status = modal.querySelector('[role=status]');
+    const code = document.getElementById('sim-code');
+    const buttons = modal.querySelectorAll('button');
+    status.textContent = '';
+    document.getElementById('sim-ref').textContent = data.order_id + ' · ₱' + Number(data.amount).toFixed(2);
+    code.replaceChildren();
+    modal.showModal();
+    modal.oncancel = event => event.preventDefault();
+    for (const button of buttons) {
+        button.disabled = false;
+        button.onclick = async () => {
+            buttons.forEach(b => b.disabled = true);
+            status.textContent = 'Saving demo result…';
+            try {
+                const response = await fetch('../../api/api/payments/simulate.php', {
+                    method:'POST', headers:{'Content-Type':'application/json'},
+                    body:JSON.stringify({id:data.id,token:data.token,result:button.dataset.result,
+                        wallet:document.getElementById('sim-wallet').value})
+                });
+                const result = await response.json();
+                if (!response.ok || !result.success) throw Error();
+                location.assign('thank-you.php?order=' + encodeURIComponent(data.order_id));
+            } catch {
+                status.textContent = 'Could not confirm the result. Check order history before retrying.';
+                buttons.forEach(b => b.disabled = false);
+                modal.oncancel = null;
+            }
+        };
+    }
+    if (window.QRCode) {
+        try { new QRCode(code,{text:'DEMO ONLY / ' + data.order_id,width:132,height:132}); }
+        catch { code.replaceChildren(); }
+    }
+}
+
 function showPayMongoQRCode(paymentData) {
     const modal = document.getElementById('qrCodeModal');
     const qrClose = document.getElementById('qr-close');
@@ -1560,6 +1597,7 @@ function updateModalPrice() {
                         const customerPhone = phoneInputValue || (storedUser && storedUser.phone ? storedUser.phone : 'N/A');
                         const customerNotes = document.getElementById('customer-notes-input')?.value || '';
                         const branch = document.getElementById('branch-select-input')?.value || '';
+                        const simulate = document.getElementById('checkout-mode')?.value === 'simulator';
 
                         if (!customerName || !customerName.trim()) {
                             alert('Please enter your name to place the order.');
@@ -1612,14 +1650,14 @@ function updateModalPrice() {
                                         if (typeof PaymentsAPI !== 'undefined' && PaymentsAPI && typeof PaymentsAPI.createPayMongo === 'function') {
                                             const paymentResult = await PaymentsAPI.createPayMongo(
                                                 apiResult.data.order_db_id,
-                                                finalTotal
+                                                finalTotal, simulate
                                             );
                                             
                                             if (paymentResult && paymentResult.success && paymentResult.data) {
                                                 // Show QR code modal directly
-                                                if (paymentResult.data.checkout_url) {
-                                                    // Show QR code modal
-                                                    showPayMongoQRCode({
+                                                if (paymentResult.data.mode === 'simulator' || paymentResult.data.checkout_url) {
+                                                    if (paymentResult.data.mode === 'simulator') showSimulation(paymentResult.data);
+                                                    else showPayMongoQRCode({
                                                         checkout_url: paymentResult.data.checkout_url,
                                                         order_id: apiResult.data.order_id,
                                                         amount: finalTotal
@@ -1722,7 +1760,10 @@ function updateModalPrice() {
                                style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
                     </div>
                     <div style="margin-bottom: 10px;color:#234;">
-                        <strong>Payment Method:</strong> PayMongo test mode. No real charges or pickup.
+                        <strong>Demo payment</strong> · No real charges or pickup.
+                        ${document.body.dataset.checkout === 'auto'
+                            ? '<select id="checkout-mode" aria-label="Demo payment"><option value="paymongo">PayMongo test with simulator backup</option><option value="simulator">Payment simulator</option></select>'
+                            : document.body.dataset.checkout === 'simulator' ? 'Payment simulator' : 'PayMongo test mode'}
                     </div>
                     <div style="margin-bottom: 10px;">
                         <label style="display: block; margin-bottom: 5px; font-weight: bold;">Select Branch *</label>

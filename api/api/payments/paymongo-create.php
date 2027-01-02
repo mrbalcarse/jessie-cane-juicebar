@@ -4,9 +4,6 @@ require_once __DIR__ . '/../../utils/response.php';
 require_once __DIR__ . '/../../config.php';
 header('Cache-Control: private, no-store');
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') sendError('Method not allowed', 405);
-if (!str_starts_with(PAYMONGO_SECRET_KEY, 'sk_test_') || !PAYMONGO_WEBHOOK_SECRET) {
-    sendError('PayMongo test checkout is not configured.', 503);
-}
 
 session_start();
 $data = json_decode(file_get_contents('php://input'), true);
@@ -20,6 +17,36 @@ $order = $query->fetch();
 if (!$order) sendError('This order is no longer awaiting checkout.', 409);
 $ref = $order['order_id'];
 $amount = (int) round($order['total'] * 100);
+$mode = demoSetting('PAYMENT_MODE') ?: 'auto';
+if (!in_array($mode, ['auto','simulator','paymongo'], true)) sendError('Invalid checkout configuration.', 503);
+$configured = str_starts_with(PAYMONGO_SECRET_KEY, 'sk_test_') && PAYMONGO_WEBHOOK_SECRET;
+
+function startSimulation(PDO $db, int $id, array $order): never {
+    $token = bin2hex(random_bytes(24));
+    try {
+        $db->beginTransaction();
+        // Only convert an unissued checkout. The unique payments.order_id also prevents races.
+        $change = $db->prepare("UPDATE orders SET payment_method='simulator' WHERE id=?
+            AND payment_method='paymongo' AND order_status='Pending' AND payment_status='Pending'
+            AND NOT EXISTS (SELECT 1 FROM payments WHERE order_id=?)");
+        $change->execute([$id,$id]);
+        if (!$change->rowCount()) throw new RuntimeException();
+        $db->prepare("INSERT INTO payments (order_id,amount,status,metadata) VALUES (?,?,'Pending',?)")
+            ->execute([$id,$order['total'],json_encode(['mode'=>'simulator'])]);
+        $db->commit();
+    } catch (Throwable $e) {
+        if ($db->inTransaction()) $db->rollBack();
+        sendError('Checkout already started or unavailable.',409);
+    }
+    unset($_SESSION['checkout_orders'][$id]);
+    $_SESSION['simulation'][$id] = [$token,time()+900];
+    sendResponse(true,'Demo checkout', ['mode'=>'simulator','token'=>$token,'id'=>$id,
+        'order_id'=>$order['order_id'],'amount'=>$order['total']]);
+}
+if ($mode === 'simulator' || ($mode === 'auto' && (!$configured || ($data['simulate'] ?? false) === true))) {
+    startSimulation($db,$id,$order);
+}
+if (!$configured) sendError('Test checkout is not configured.',503);
 $methods = array_values(array_intersect(explode(',', demoSetting('PAYMONGO_METHODS') ?: 'card,gcash'),
     ['card', 'gcash', 'paymaya', 'grab_pay', 'qrph']));
 if (!$methods || $amount <= 0) sendError('Check test payment settings.', 503);
@@ -46,6 +73,9 @@ try {
     $response = curl_exec($curl);
     $session = json_decode($response ?: '', true)['data'] ?? [];
     $link = $session['attributes']['checkout_url'] ?? '';
+    if ($mode === 'auto' && !$session && in_array(curl_getinfo($curl,CURLINFO_HTTP_CODE), [401,403], true)) {
+        startSimulation($db,$id,$order);
+    }
     if (!in_array(curl_getinfo($curl, CURLINFO_HTTP_CODE), [200,201], true)
         || ($session['attributes']['livemode'] ?? null) !== false || empty($session['id'])
         || parse_url($link, PHP_URL_SCHEME) !== 'https' || parse_url($link, PHP_URL_HOST) !== 'checkout.paymongo.com') {

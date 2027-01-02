@@ -49,8 +49,8 @@ if (!$order || ($user['role'] === 'cashier' && $order['branch'] !== cashierBranc
     sendError('Order not found', 404);
 }
 
-if ($order['payment_method'] === 'paymongo' && $payment_status && $order['payment_status'] !== $payment_status) {
-    sendError('Only PayMongo can confirm the test payment.', 409);
+if (in_array($order['payment_method'], ['paymongo','simulator'], true) && $payment_status && $order['payment_status'] !== $payment_status) {
+    sendError('Use the checkout to confirm this demo payment.', 409);
 }
 // Build update query - use the actual database ID for the update
 $updateFields = [];

@@ -26,7 +26,7 @@ if ($_SERVER['SCRIPT_NAME'] === '/public/index.php') {
     <body style="background:#eff6da;color:#134c36;font:18px system-ui;text-align:center;padding:12vh 5%">
     <img width="140" src="/assets/images/logo_green.png" alt="Jessie Cane">
     <h1>Jessie Cane school demo</h1>
-    <p style="max-width:520px;margin:auto auto 24px">Explore customer ordering, Google sign-in, PayMongo test checkout, and the cashier and admin dashboards. Use fictional order details. No real payments, deliveries or pickups.</p><form method="post"><label>Demo code<br><input style="font:inherit;padding:10px;margin:16px;width:min(80%,320px)" type="password" name="demo_code" required></label>
+    <p style="max-width:520px;margin:auto auto 24px">Explore customer ordering, Google sign-in, simulated checkout or PayMongo test mode when enabled, and the cashier and admin dashboards. Use fictional order details. No real payments, deliveries or pickups.</p><form method="post"><label>Demo code<br><input style="font:inherit;padding:10px;margin:16px;width:min(80%,320px)" type="password" name="demo_code" required></label>
     <br><button style="background:#134c36;color:white;padding:14px 32px;border:0;border-radius:30px;font:inherit">Enter</button></form>';
     exit;
 }

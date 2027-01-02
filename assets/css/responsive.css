@@ -619,3 +619,11 @@ body .modal-backdrop .modal, body .popup-overlay .popup, body .auth-modal .auth-
   #qrCodeModal .qr-subtitle {font-size:13px;margin:4px 0 0}
   #qrCodeModal .qr-modal-body {padding:10px!important}
 }
+#simulation {color:#124632;background:#fffef9;width:min(92vw,410px);max-height:90dvh;overflow:auto;margin:auto;padding:clamp(16px,4vw,28px);box-sizing:border-box;border:0;border-radius:22px;text-align:center}
+#simulation::backdrop {background:#07291fcc}
+#simulation h2 {font-size:24px;margin:10px 0}
+#simulation p {font-size:14px;margin:10px 0}
+#sim-code img {margin:auto}
+#simulation :is(button,select), #checkout-mode {width:100%;max-width:100%;box-sizing:border-box;margin-top:8px;min-height:44px;padding:8px;border:1px solid #aac3b6;border-radius:12px;background:white;color:#124632;font-size:16px;cursor:pointer}
+#simulation button[data-result="Paid"] {color:white;background:#124632;font-weight:bold}
+#simulation button:disabled {opacity:.6}

@@ -84,9 +84,9 @@ if (!$order) {
     exit;
 }
 
-if ($order['payment_method'] === 'paymongo' && $payment_status && $payment_status !== $order['payment_status']) {
+if (in_array($order['payment_method'], ['paymongo','simulator'], true) && $payment_status && $payment_status !== $order['payment_status']) {
     http_response_code(409);
-    echo json_encode(['success' => false, 'message' => 'Only PayMongo can confirm the test payment.']);
+    echo json_encode(['success' => false, 'message' => 'Use the checkout to confirm this demo payment.']);
     exit;
 }
 $updateFields = [];

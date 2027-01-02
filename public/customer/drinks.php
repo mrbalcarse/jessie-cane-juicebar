@@ -18,7 +18,25 @@
   <script defer src="js/drinks.js"></script>
     <link rel="stylesheet" href="../../assets/css/responsive.css">
 </head>
-  <body>
+  <?php
+    require_once __DIR__ . '/../../api/config.php';
+    $mode = demoSetting('PAYMENT_MODE') ?: 'auto';
+    if ($mode === 'auto' && (!str_starts_with(PAYMONGO_SECRET_KEY,'sk_test_') || !PAYMONGO_WEBHOOK_SECRET)) $mode = 'simulator';
+  ?>
+  <body data-checkout="<?= htmlspecialchars($mode, ENT_QUOTES) ?>">
+  <dialog id="simulation" aria-labelledby="sim-title">
+    <strong>School demo · No money moves</strong>
+    <h2 id="sim-title">Payment simulator</h2>
+    <p id="sim-ref"></p>
+    <div id="sim-code" aria-label="Sample QR code containing only the demo order number"></div>
+    <p>Sample QR only. Choose an outcome below without opening a wallet.</p>
+    <label for="sim-wallet">Demo wallet</label>
+    <select id="sim-wallet"><option>GCash</option><option>Maya</option></select>
+    <button data-result="Paid">Simulate success</button>
+    <button data-result="Failed">Simulate failure</button>
+    <button data-result="Cancelled">Cancel demo order</button>
+    <p role="status"></p>
+  </dialog>
     <!-- PURPOSE: Customer Menu page — header, product grid, cart sidebar, and checkout modals -->
     <!-- HEADER -->
     <header>

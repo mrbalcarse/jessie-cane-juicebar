@@ -141,6 +141,13 @@
       try {
         const response = await fetch('../../api/api/payments/gcash-verify.php?order_id=' + encodeURIComponent(order), {cache:'no-store'});
         const result = await response.json();
+        if (result.success && result.data?.payment_method === 'simulator' && result.data.order_id === order) {
+          const outcome = result.data.payment_status;
+          document.querySelector('.thank-you-title').textContent = 'Simulation · ' + outcome;
+          document.querySelector('.thank-you-icon i').className = outcome === 'Paid' ? 'fas fa-check-circle' : 'fas fa-info-circle';
+          message.textContent = 'Demo total ₱' + Number(result.data.amount).toFixed(2) + '. No real charge or pickup.';
+          return;
+        }
         if (response.ok && result.success && result.data?.status === 'Paid' &&
             result.data.payment_status === 'Paid' && result.data.order_id === order) {
           document.querySelector('.thank-you-icon i').className = 'fas fa-check-circle';
