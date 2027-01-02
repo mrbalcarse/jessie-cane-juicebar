@@ -47,3 +47,28 @@ function jessiecane_db_config(): array
 
     return $cfg;
 }
+
+function jcMysqlCA(): string {
+    return getenv('DB_SSL_CA') ?: '/etc/ssl/certs/ca-certificates.crt';
+}
+
+function jcPdoOptions(): array {
+    if (getenv('JC_DB_TLS') !== '1') return [];
+    return [
+        PDO::MYSQL_ATTR_SSL_CA => jcMysqlCA(),
+        PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT => true,
+    ];
+}
+
+function jcMysqli(string $host, string $user, string $pass, string $name, int $port): mysqli {
+    if (getenv('JC_DB_TLS') !== '1') return new mysqli($host, $user, $pass, $name, $port);
+    $conn = mysqli_init();
+    $conn->ssl_set(null, null, jcMysqlCA(), null, null);
+    $conn->options(MYSQLI_OPT_SSL_VERIFY_SERVER_CERT, true);
+    $conn->real_connect($host, $user, $pass, $name, $port, null, MYSQLI_CLIENT_SSL);
+    if (!$conn->query("SHOW SESSION STATUS LIKE 'Ssl_cipher'")->fetch_row()[1]) {
+        $conn->close();
+        throw new RuntimeException('Encrypted database connection required.');
+    }
+    return $conn;
+}

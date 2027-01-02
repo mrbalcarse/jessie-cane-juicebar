@@ -115,9 +115,10 @@ document.addEventListener('DOMContentLoaded', function(){
         
         // Setup logout functionality
         if (logoutLink) {
-          logoutLink.addEventListener('click', function(e){
+          logoutLink.addEventListener('click', async function(e){
             e.preventDefault();
             if (confirm('Are you sure you want to log out?')) {
+              try { await AuthAPI.logout(); } catch { /* Still clear this device when offline. */ }
               // Remove from both sessionStorage and localStorage
               sessionStorage.removeItem('isLoggedIn');
               sessionStorage.removeItem('currentUser');

@@ -6,7 +6,7 @@ mkdirSync('dist/assets/images', {recursive:true});
 mkdirSync('dist/assets/css', {recursive:true});
 // Demo assets must come from the same PHP release as its templates.
 const connected = JSON.parse(read('vercel.json')).rewrites?.some(r => r.source === '/public/:path*');
-if (connected) {
+if (connected && !process.argv.includes('--portfolio')) {
   writeFileSync('dist/index.html', '<a href="/public/index.php">Open the Jessie Cane school demo</a>');
   process.exit(0);
 }

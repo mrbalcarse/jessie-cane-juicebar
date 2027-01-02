@@ -63,7 +63,7 @@ function getAuthUser() {
                 }
             } else {
                 // Check users table for other roles
-                $query = "SELECT user_id, firstname, lastname, username, email, role, phone, address FROM users WHERE is_active = 1 AND user_id = :user_id";
+                $query = "SELECT user_id, firstname, lastname, username, email, role, phone, address, (google_id IS NOT NULL) AS google_account FROM users WHERE is_active = 1 AND user_id = :user_id";
                 $stmt = $db->prepare($query);
                 $stmt->bindParam(':user_id', $decoded['user_id']);
                 $stmt->execute();

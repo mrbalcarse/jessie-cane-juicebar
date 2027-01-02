@@ -14,7 +14,7 @@ session_start();
 foreach ($_SESSION['api_tokens'] ?? [] as $token => $identity) {
     if ($identity['role'] === 'customer') unset($_SESSION['api_tokens'][$token]);
 }
-unset($_SESSION['google_result'], $_SESSION['google_login']);
+unset($_SESSION['user_id'], $_SESSION['username'], $_SESSION['role'], $_SESSION['google_result'], $_SESSION['google_login']);
 sendResponse(true, 'Logout successful');
 ?>
 

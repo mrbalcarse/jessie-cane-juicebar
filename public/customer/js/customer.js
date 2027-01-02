@@ -40,10 +40,11 @@ function showToast(type, title, message) {
     // Create toast element
     const toast = document.createElement('div');
     toast.className = `toast toast-${type}`;
-    toast.innerHTML = `
-        <strong>${title}</strong>
-        <span>${message}</span>
-    `;
+    const heading = document.createElement('strong');
+    heading.textContent = title;
+    const detail = document.createElement('span');
+    detail.textContent = message;
+    toast.append(heading, detail);
     
     // Add to page
     document.body.appendChild(toast);

@@ -44,7 +44,7 @@ if (isset($_GET['security_api'])) {
                 PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
                 PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
                 PDO::ATTR_EMULATE_PREPARES => false
-            ]
+            ] + jcPdoOptions()
         );
         $conn->exec("CREATE TABLE IF NOT EXISTS cashier_login_2fa (
             id INT AUTO_INCREMENT PRIMARY KEY,
@@ -143,7 +143,7 @@ if (isset($_GET['analytics_api'])) {
                 PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
                 PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
                 PDO::ATTR_EMULATE_PREPARES => false
-            ]
+            ] + jcPdoOptions()
         );
     } catch(PDOException $e) {
         http_response_code(500);

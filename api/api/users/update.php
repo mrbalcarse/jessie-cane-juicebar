@@ -60,73 +60,49 @@ if ($token && !empty(trim($token))) {
     }
 }
 
-$user = requireAuth();
+$user = requireAuth('customer');
+$db = (new Database())->getConnection();
+$id = $user['user_id'];
+$lookup = $db->prepare('SELECT password, google_id FROM users WHERE user_id=?');
+$lookup->execute([$id]);
+$identity = $lookup->fetch();
+if (!$identity) sendError('Please sign in again.', 401);
 
-// Data is already parsed above, no need to read php://input again
-
-$name = isset($data['name']) ? trim($data['name']) : null;
-$phone = isset($data['phone']) ? trim($data['phone']) : null;
-$address = isset($data['address']) ? trim($data['address']) : null;
-$password = $data['password'] ?? null;
-
-$database = new Database();
-$db = $database->getConnection();
-
-$updateFields = [];
-// Use user_id if id doesn't exist (for database compatibility)
-$userId = $user['id'] ?? $user['user_id'] ?? null;
-if (!$userId) {
-    sendError('User ID not found', 400);
-}
-$params = [':id' => $userId];
-
-if ($name !== null) {
-    $nameParts = preg_split('/\s+/', $name, 2, PREG_SPLIT_NO_EMPTY);
-    $firstname = $nameParts[0] ?? $name;
-    $lastname = isset($nameParts[1]) ? trim($nameParts[1]) : '';
-    $updateFields[] = "firstname = :firstname";
-    $updateFields[] = "lastname = :lastname";
-    $params[':firstname'] = $firstname;
-    $params[':lastname'] = $lastname;
+if (isset($data['password'])) {
+    if ($identity['google_id']) sendError('Use Google to manage this password.');
+    if (!is_string($data['current_password'] ?? null) || !verifyPassword($data['current_password'], $identity['password'])) {
+        sendError('Current password is incorrect.', 403);
+    }
+    if (!is_string($data['password']) || strlen($data['password']) < 8 || strlen($data['password']) > 72) {
+        sendError('Use 8 to 72 bytes for your new password.');
+    }
+    $stmt = $db->prepare('UPDATE users SET password=? WHERE user_id=? AND password=?');
+    $stmt->execute([hashPassword($data['password']), $id, $identity['password']]);
+    if (!$stmt->rowCount()) sendError('Please sign in again.', 409);
+    sendResponse(true, 'Password changed.');
 }
 
-if ($phone !== null) {
-    $updateFields[] = "phone = :phone";
-    $params[':phone'] = $phone;
+$fields = [];
+$values = [];
+foreach (['firstname'=>50, 'lastname'=>50, 'username'=>50, 'email'=>100, 'address'=>255, 'phone'=>20] as $key=>$limit) {
+    if (!isset($data[$key])) continue;
+    if (!is_string($data[$key])) sendError('Invalid profile field.');
+    $value = trim($data[$key]);
+    if (mb_strlen($value)>$limit || ($value === '' && !in_array($key, ['phone','address'],true))) {
+        sendError("Check your $key field.");
+    }
+    if ($key === 'email' && !validateEmail($value)) sendError('Invalid email.');
+    if ($key === 'email' && $identity['google_id'] && $value !== $user['email']) sendError('Keep your Google email address.');
+    if ($key === 'username' && str_contains($value,'@')) sendError('Choose a username without @.');
+    $fields[] = "$key = ?";
+    $values[] = $value;
 }
-
-if ($address !== null) {
-    $updateFields[] = "address = :address";
-    $params[':address'] = $address;
+if (!$fields) sendError('No fields to update.');
+$values[] = $id;
+try {
+    $db->prepare('UPDATE users SET '.implode(', ', $fields).' WHERE user_id=?')->execute($values);
+} catch (PDOException $e) {
+    if ($e->getCode() === '23000') sendError('That email or username is taken.', 409);
+    sendError('Unable to save your changes.', 500);
 }
-
-if ($password !== null && strlen($password) >= 6) {
-    $updateFields[] = "password = :password";
-    $params[':password'] = hashPassword($password);
-}
-
-if (empty($updateFields)) {
-    sendError('No fields to update');
-}
-
-$whereField = 'user_id';
-$query = "UPDATE users SET " . implode(', ', $updateFields) . " WHERE $whereField = :id";
-$stmt = $db->prepare($query);
-
-foreach ($params as $key => $value) {
-    $stmt->bindValue($key, $value);
-}
-
-if ($stmt->execute()) {
-    $query = "SELECT user_id AS id, TRIM(CONCAT(COALESCE(firstname, ''), ' ', COALESCE(lastname, ''))) AS name, firstname, lastname, username, email, role, phone, address FROM users WHERE $whereField = :id";
-    $stmt = $db->prepare($query);
-    $stmt->bindParam(':id', $userId);
-    $stmt->execute();
-    $updatedUser = $stmt->fetch();
-    
-    sendResponse(true, 'Profile updated successfully', $updatedUser);
-} else {
-    sendError('Failed to update profile');
-}
-?>
-
+sendResponse(true, 'Profile updated.', getAuthUser());

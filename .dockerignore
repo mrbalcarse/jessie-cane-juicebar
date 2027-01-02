@@ -18,3 +18,12 @@
 **/*.log
 **/*.ini
 router.php
+!tools/build-shared.mjs
+!tools/build-vercel.mjs
+!database/
+!database/schema.sql
+!vercel.json
+!SERV00-GUIDE.md
+!docker/php/demo.php
+!docker/php/render-settings.php
+private.php

@@ -17,7 +17,7 @@ define('DB_PORT', $__jc['port']);
  */
 function getDbConnection()
 {
-    $conn = @new mysqli(DB_HOST, DB_USER, DB_PASS, DB_NAME, DB_PORT);
+    $conn = jcMysqli(DB_HOST, DB_USER, DB_PASS, DB_NAME, DB_PORT);
 
     if ($conn->connect_error) {
         return false;

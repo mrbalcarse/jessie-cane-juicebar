@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: jessie-cane-portfolio
+    branch: render-demo
+    runtime: docker
+    dockerfilePath: ./Dockerfile.render
+    plan: free
+    healthCheckPath: /
+    envVars:
+      - key: DEMO_CODE
+        generateValue: true

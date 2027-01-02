@@ -6,16 +6,9 @@
 
   function $(id){ return document.getElementById(id); }
 
-  function loadProfile(){
-    const raw = localStorage.getItem(KEY);
-    if (!raw) return null;
-    try { return JSON.parse(raw); } catch(e) { return null; }
-  }
-
   function saveProfile(user){
-    localStorage.setItem(KEY, JSON.stringify(user));
-    // Also save to sessionStorage for consistency
-    sessionStorage.setItem('currentUser', JSON.stringify(user));
+    delete user.password;
+    sessionStorage.setItem(KEY, JSON.stringify(user));
   }
 
   function dataURLFromFile(file, cb){
@@ -25,54 +18,22 @@
   }
 
   document.addEventListener('DOMContentLoaded', async () => {
-    // First, try to load from sessionStorage or localStorage
-    let user = null;
+    let user;
     try {
-      const sessionUser = sessionStorage.getItem('currentUser');
-      const localUser = localStorage.getItem('currentUser');
-      const userStr = sessionUser || localUser;
-      if (userStr) {
-        user = JSON.parse(userStr);
+      const result = await UsersAPI.getProfile();
+      user = result.data;
+      if (user.role !== 'customer') throw Error('Customer session required');
+      const cached = JSON.parse(sessionStorage.getItem(KEY) || '{}');
+      if (cached.id === user.id && cached.photo) user.photo = cached.photo;
+      saveProfile(user);
+      if (Number(user.google_account)) {
+        $('email').readOnly = true;
+        $('reset-password').hidden = true;
       }
-    } catch (e) {
-      console.warn('Error parsing currentUser from storage:', e);
+    } catch {
+      location.replace('customer_dashboard.php?login=1');
+      return;
     }
-    
-    // If no user in storage, try to load from legacy localStorage
-    if (!user || (!user.email && !user.username)) {
-      user = loadProfile() || {};
-      // Fallback: if currentUser missing, try to infer a customer from legacy store
-      if (!user || (!user.email && !user.username)) {
-        try {
-          const users = JSON.parse(localStorage.getItem('jessie_users') || '[]');
-          const customers = users.filter(u => (u && (u.role || 'customer') === 'customer'));
-          if (customers.length === 1) {
-            user = Object.assign({}, customers[0]);
-          }
-        } catch (e) {}
-      }
-    }
-    
-    // Try to fetch fresh data from API if we have a token
-    const token = sessionStorage.getItem('token') || localStorage.getItem('token');
-    if (token && typeof UsersAPI !== 'undefined') {
-      try {
-        const profileResult = await UsersAPI.getProfile();
-        if (profileResult && profileResult.success && profileResult.data) {
-          // Merge API data with existing user data
-          user = Object.assign({}, user, profileResult.data);
-          // Update storage with fresh data
-          sessionStorage.setItem('currentUser', JSON.stringify(user));
-          localStorage.setItem('currentUser', JSON.stringify(user));
-        }
-      } catch (error) {
-        console.warn('Failed to fetch profile from API, using stored data:', error);
-      }
-    }
-    
-    const originalUsername = user.username || null;
-    const originalEmail = user.email || null;
-
   const photoImg = $('profile-photo');
   const photoInput = $('photo-input');
   const removeBtn = $('remove-photo');
@@ -103,7 +64,7 @@
         if (photoImg) photoImg.src = dataUrl;
         user.photo = dataUrl;
         saveProfile(user);
-        showToast('success','Saved','Profile photo updated');
+        showToast('success','Saved','Photo updated for this browser session');
       });
     });
 
@@ -129,7 +90,7 @@
     }
 
     // Save profile with confirmation modal, inline validation and phone normalization
-    function performSave(){
+    async function performSave(){
       const firstName = $('firstname').value.trim();
       const lastName = $('lastname').value.trim();
       const name = `${firstName} ${lastName}`.trim();
@@ -157,63 +118,21 @@
 
       if (!ok) return showToast('error','Validation failed','Please fix highlighted fields');
 
-      // uniqueness checks against registered users
-      const users = JSON.parse(localStorage.getItem('jessie_users') || '[]');
-      const usernameTaken = users.some(u => u.username === username && u.username !== originalUsername);
-      const emailTaken = users.some(u => u.email === email && u.email !== originalEmail);
-      if (usernameTaken) { setError('err-username','Username already taken'); markInvalid($('username'), true); ok = false; }
-      if (emailTaken) { setError('err-email','Email already in use'); markInvalid($('email'), true); ok = false; }
-      if (!ok) return showToast('error','Validation failed','Username or email already used');
-
-      // update local jessie_users store: update matching user or add if not present
-      const phoneVal = $('phone').value.trim();
-      const addrVal = $('address').value.trim();
-
-      const matchIndex = users.findIndex(u => (originalUsername && u.username === originalUsername) || (originalEmail && u.email === originalEmail));
-      if (matchIndex >= 0) {
-        // merge changes into stored user
-        users[matchIndex] = Object.assign({}, users[matchIndex], {
-          name: name,
-          firstName: firstName,
-          lastName: lastName,
-          username: username,
-          email: email,
-          phone: phoneVal,
-          address: addrVal,
-          
-          photo: user.photo || users[matchIndex].photo
+      saveConfirmBtn.disabled = true;
+      try {
+        const result = await UsersAPI.updateProfile({
+          firstname:firstName, lastname:lastName, username, email,
+          phone:$('phone').value.trim(), address:$('address').value.trim()
         });
-      } else {
-        // not found in registered users - append as a customer record
-        users.push({
-          name: name,
-          firstName: firstName,
-          lastName: lastName,
-          username: username,
-          email: email,
-          password: user.password || '',
-          role: user.role || 'customer',
-          dateCreated: user.dateCreated || new Date().toISOString(),
-          phone: phoneVal,
-          address: addrVal,
-          
-          photo: user.photo || null
-        });
+        if (!result.success) throw Error(result.message);
+        Object.assign(user, result.data);
+        saveProfile(user);
+        showToast('success','Saved','Profile updated');
+      } catch (error) {
+        showToast('error','Could not save',error.message);
+      } finally {
+        saveConfirmBtn.disabled = false;
       }
-
-      localStorage.setItem('jessie_users', JSON.stringify(users));
-
-      // update currentUser record
-      user.name = name;
-      user.firstName = firstName;
-      user.lastName = lastName;
-      user.username = username;
-      user.email = email;
-      user.phone = phoneVal;
-      user.address = addrVal;
-
-      saveProfile(user);
-      showToast('success','Saved','Profile updated');
     }
 
     const saveConfirmModal = $('save-confirm-modal');
@@ -327,158 +246,20 @@
       const conf = $('confirm-pw').value || '';
 
       if (!cur || !nw || !conf) return showToast('error','Missing','Please fill all password fields');
-      if (nw.length < 6) return showToast('error','Weak','New password should be at least 6 characters');
+      if (nw.length < 8) return showToast('error','Weak','New password should be at least 8 characters');
       if (nw !== conf) return showToast('error','Mismatch','New passwords do not match');
 
-      // Get current user info
-      let currentUser = null;
+      pwSave.disabled = true;
       try {
-        const sessionUser = sessionStorage.getItem('currentUser');
-        const localUser = localStorage.getItem('currentUser');
-        const userStr = sessionUser || localUser;
-        if (userStr) {
-          currentUser = JSON.parse(userStr);
-        }
-      } catch (e) {
-        console.error('Error parsing currentUser:', e);
-      }
-
-      if (!currentUser || (!currentUser.email && !currentUser.username)) {
-        return showToast('error','Error','User information not found. Please log in again.');
-      }
-
-      const emailOrUsername = currentUser.email || currentUser.username;
-      let passwordVerified = false;
-      let useAPI = false;
-
-      // Try API verification first (if API is available)
-      if (typeof AuthAPI !== 'undefined' && typeof AuthAPI.login === 'function') {
-        try {
-          console.log('🔐 Verifying password via API for:', emailOrUsername);
-          const loginResult = await AuthAPI.login(emailOrUsername, cur);
-          
-          if (loginResult && loginResult.success) {
-            passwordVerified = true;
-            useAPI = true;
-            console.log('✅ Password verified via API');
-            
-            // Save token if returned
-            if (loginResult.data && loginResult.data.token) {
-              const token = (loginResult.data.token || '').trim();
-              console.log('💾 Saving token:', token.substring(0, 20) + '...');
-              sessionStorage.setItem('token', token);
-              localStorage.setItem('token', token);
-              console.log('✅ Token saved to both storage locations');
-            }
-          } else {
-            console.warn('⚠️ API password verification failed, trying localStorage fallback');
-          }
-        } catch (apiError) {
-          console.warn('⚠️ API verification error, falling back to localStorage:', apiError.message);
-        }
-      }
-
-      // Fallback to localStorage verification if API failed or not available
-      if (!passwordVerified) {
-        console.log('🔐 Verifying password via localStorage for:', emailOrUsername);
-        
-        // Check in currentUser first
-        if (currentUser.password && currentUser.password === cur) {
-          passwordVerified = true;
-          console.log('✅ Password verified via currentUser');
-        } else {
-          // Check in jessie_users array
-          try {
-            const users = JSON.parse(localStorage.getItem('jessie_users') || '[]');
-            const foundUser = users.find(u => 
-              (u.email === emailOrUsername || u.email === currentUser.email) || 
-              (u.username === emailOrUsername || u.username === currentUser.username)
-            );
-            
-            if (foundUser && foundUser.password === cur) {
-              passwordVerified = true;
-              console.log('✅ Password verified via jessie_users');
-            }
-          } catch (e) {
-            console.error('Error checking jessie_users:', e);
-          }
-        }
-      }
-
-      // Verify password was correct
-      if (!passwordVerified) {
-        return showToast('error','Incorrect','Current password is incorrect');
-      }
-
-      // Update password - try API first, then always update localStorage
-      let apiUpdateSuccess = false;
-      
-      if (useAPI && typeof UsersAPI !== 'undefined' && typeof UsersAPI.updateProfile === 'function') {
-        try {
-          const tokenBeforeUpdate = (typeof getAuthToken === 'function') ? getAuthToken() : (sessionStorage.getItem('token') || localStorage.getItem('token') || '');
-          
-          if (tokenBeforeUpdate) {
-            console.log('🔄 Attempting to update password via API...');
-            const updateResult = await UsersAPI.updateProfile({ password: nw });
-            
-            if (updateResult && updateResult.success) {
-              apiUpdateSuccess = true;
-              console.log('✅ Password updated via API');
-            } else {
-              console.warn('⚠️ API update failed, updating localStorage only');
-            }
-          } else {
-            console.warn('⚠️ No token available, updating localStorage only');
-          }
-        } catch (updateError) {
-          console.warn('⚠️ API update error, updating localStorage only:', updateError.message);
-        }
-      }
-
-      // Always update localStorage (works even if API fails or isn't available)
-      try {
-        // Update currentUser
-        if (currentUser) {
-          currentUser.password = nw;
-          saveProfile(currentUser);
-          console.log('✅ Password updated in currentUser storage');
-        }
-        
-        // Update in jessie_users array for backward compatibility
-        try {
-          const users = JSON.parse(localStorage.getItem('jessie_users') || '[]');
-          const userIndex = users.findIndex(u => 
-            (u.email === currentUser.email || u.email === emailOrUsername) || 
-            (u.username === currentUser.username || u.username === emailOrUsername)
-          );
-          if (userIndex >= 0) {
-            users[userIndex].password = nw;
-            localStorage.setItem('jessie_users', JSON.stringify(users));
-            console.log('✅ Password updated in jessie_users');
-          } else {
-            // If user not found in jessie_users, add them
-            const newUser = {
-              ...currentUser,
-              password: nw,
-              role: currentUser.role || 'customer',
-              dateCreated: currentUser.dateCreated || new Date().toISOString()
-            };
-            users.push(newUser);
-            localStorage.setItem('jessie_users', JSON.stringify(users));
-            console.log('✅ User added to jessie_users with new password');
-          }
-        } catch (e) {
-          console.warn('Failed to update jessie_users:', e);
-        }
-        
-        // Success - close modal and show message
+        const result = await UsersAPI.updateProfile({current_password:cur, password:nw});
+        if (!result.success) throw Error(result.message);
         pwModal.setAttribute('aria-hidden','true');
         $('current-pw').value = $('new-pw').value = $('confirm-pw').value = '';
-        
         showToast('success','Saved','Password updated');
-      } catch (localError) {
-        console.error('Error updating localStorage:', localError);
-        showToast('error','Failed','Failed to update password in local storage');
+      } catch (error) {
+        showToast('error','Password unchanged',error.message);
+      } finally {
+        pwSave.disabled = false;
       }
     });
   });

@@ -599,3 +599,23 @@ body .modal-backdrop .modal, body .popup-overlay .popup, body .auth-modal .auth-
   overscroll-behavior:contain;
   scrollbar-gutter:stable;
 }
+
+/* Keep chart canvases within their cards while the browser resizes. */
+.app canvas[id^="db-"] {max-width:100%;min-width:0}
+:is(#pw-modal,#save-confirm-modal) .modal-content {
+  box-sizing:border-box;width:min(450px,94vw);padding:clamp(16px,4vw,32px);
+  max-height:90vh;max-height:90dvh;overflow:auto;overscroll-behavior:contain
+}
+#pw-modal input {min-width:0;max-width:100%;box-sizing:border-box;font-size:16px}
+:is(#pw-modal,#save-confirm-modal) button {min-height:42px}
+#qrCodeModal .qr-modal {width:min(480px,94vw);max-height:94dvh}
+#qrCodeModal .qr-modal-body > * {flex-shrink:0;max-width:100%;box-sizing:border-box}
+#qrCodeModal :is(.qr-code-display,canvas,img) {max-width:100%;height:auto}
+#qrCodeModal .qr-info-value {overflow-wrap:anywhere}
+@media(max-height:510px),(max-width:360px){
+  #qrCodeModal .qr-icon-wrapper {display:none}
+  #qrCodeModal .qr-modal-header {padding:12px 36px}
+  #qrCodeModal .qr-modal-header h2 {font-size:18px;margin:0}
+  #qrCodeModal .qr-subtitle {font-size:13px;margin:4px 0 0}
+  #qrCodeModal .qr-modal-body {padding:10px!important}
+}

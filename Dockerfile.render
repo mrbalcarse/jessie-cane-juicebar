@@ -1,0 +1,14 @@
+FROM node:22-bookworm-slim AS build
+WORKDIR /project
+COPY . .
+RUN out="$(node tools/build-shared.mjs)" && mkdir /release && cp -r "$out/public_html" /release/html && cp "$out/gate.php" /release/
+
+FROM php:8.3-apache
+RUN docker-php-ext-install mysqli pdo_mysql \
+ && sed -i 's/^Listen 80$/Listen 10000/' /etc/apache2/ports.conf \
+ && sed -i 's/\*:80/*:10000/' /etc/apache2/sites-available/000-default.conf \
+ && printf '<Directory /var/www/html>\nOptions -Indexes\nCGIPassAuth On\n</Directory>\n' > /etc/apache2/conf-enabled/demo.conf
+COPY --from=build /release/ /var/www/
+COPY docker/php/render-settings.php /var/www/private.php
+ENV JC_DB_TLS=1
+RUN php -r 'foreach (["mysqli","pdo_mysql","curl","mbstring"] as $ext) if (!extension_loaded($ext)) exit(1);'

@@ -11,7 +11,7 @@ $dbname = $cfg['name'];
 
 $conn = null;
 try {
-    $conn = new mysqli($servername, $username, $password, $dbname, $port);
+    $conn = jcMysqli($servername, $username, $password, $dbname, $port);
 
     if ($conn->connect_error) {
         $conn = null;

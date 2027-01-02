@@ -1,6 +1,7 @@
 import {mkdirSync,cpSync,readFileSync,writeFileSync,readdirSync,mkdtempSync} from 'node:fs';
 import {relative,dirname,join} from 'node:path';
 import {tmpdir} from 'node:os';
+import {execFileSync} from 'node:child_process';
 const root=mkdtempSync(join(tmpdir(),'jc-shared-'));
 const web=join(root,'public_html');
 mkdirSync(web);
@@ -9,7 +10,6 @@ for(const f of ['public','api','assets','db.php','db-credentials.php','get_locat
 }
 const read=f=>readFileSync(f,'utf8');
 const write=writeFileSync;
-write(join(web,'index.php'),"<?php header('Location: /public/index.php'); exit;");
 write(join(web,'db-local.php'),"<?php return require dirname(__DIR__) . '/private.php';");
 for(const f of readdirSync(web,{recursive:true}).filter(f=>f.endsWith('.php'))){
  const path=join(web,f);
@@ -23,6 +23,15 @@ for(const f of readdirSync(web,{recursive:true}).filter(f=>f.endsWith('.php'))){
  }
  write(path,"<?php require_once __DIR__ . '/"+gate+"'; ?>"+code);
 }
+// Reuse the static storefront for visitors. Only the interactive demo needs a code.
+execFileSync(process.execPath,['tools/build-vercel.mjs','--portfolio']);
+const portfolio=read('dist/index.html')
+  .replace('/assets/css/home.css','/assets/css/portfolio.css')
+  .replace('href="#branches">Our branches','href="/public/index.php">Open demo');
+if(!portfolio.includes('Open demo') || portfolio.includes('<?')) throw Error('Invalid portfolio');
+write(join(web,'index.php'),portfolio);
+cpSync('dist/assets/css/home.css',join(web,'assets/css/portfolio.css'));
+cpSync('SERV00-GUIDE.md',join(root,'START-HERE.txt'));
 const guard=read('docker/php/demo.php').replace("$_SERVER['HTTP_HOST'] = getenv('PUBLIC_HOST');","ini_set('display_errors','0'); $GLOBALS['jc_settings'] = require __DIR__ . '/private.php';").replace("getenv('DEMO_CODE')","$GLOBALS['jc_settings']['demo_code']");
 write(join(root,'gate.php'),guard);
 write(join(root,'private.php'),`<?php
@@ -31,7 +40,7 @@ return [
  'name'=>'REPLACE_DATABASE', 'user'=>'REPLACE_DB_USER',
  'password'=>'REPLACE_DB_PASSWORD',
  'demo_code'=>'',
- 'PUBLIC_URL'=>'https://jessie-cane-juicebar.vercel.app',
+ 'PUBLIC_URL'=>'https://YOUR-DOMAIN',
  'GOOGLE_CLIENT_ID'=>'',
  'GOOGLE_CLIENT_SECRET'=>'',
  'PAYMONGO_SECRET_KEY'=>'',
